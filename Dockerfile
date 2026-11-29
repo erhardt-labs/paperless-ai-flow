@@ -8,6 +8,8 @@ WORKDIR /app
 COPY pom.xml ./
 COPY app/pom.xml ./app/
 COPY paperless-ngx-client/pom.xml ./paperless-ngx-client/
+COPY lombok.config ./
+COPY app/lombok.config ./app/
 
 # Pre-fetch dependencies to speed up subsequent builds
 # (Tests are skipped here because we just want dependencies cached)

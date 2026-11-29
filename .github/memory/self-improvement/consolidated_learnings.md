@@ -506,6 +506,10 @@ class ExternalApiIntegrationTest {
 - **Never use `-pl`** (e.g. `mvn test -pl app`): `app` depends on `paperless-ngx-client`, and isolated module builds break reactor order, dependency resolution and Lombok/MapStruct annotation processing.
 - Always run from the project root: `./mvnw test`, `./mvnw test verify`, `./mvnw clean install`.
 
+### Docker Build Context and Lombok
+- Copy each applicable `lombok.config` into the Docker build stage before compiling; otherwise Lombok may generate code using defaults that differ from local and CI builds.
+- The root config selects Jackson 3 annotations for `@Jacksonized`; the app config also carries annotation-copy settings.
+
 ### Unit Testing Strategy
 - Quick coverage wins: test object creation, configuration validation, pipeline setup and error handling with simple mocks.
 - Avoid unnecessary Mockito stubbing (strict stubs fail); rely on existing WireMock tests for client HTTP behavior.

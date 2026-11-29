@@ -7,6 +7,11 @@ Explicit pipeline OCR models take precedence. Both stages default to the OpenAI 
 deployments must configure their full API root, provider key and supported models. All documented
 application environment variables use the `PAIF_` prefix.
 
+### Docker Build Failure (2026-11-29)
+- The Docker build omitted the root `lombok.config`, so Lombok generated Jackson 2 builder annotations while the project uses Jackson 3.
+- Updated the build stage to copy both root and app Lombok configs before compiling.
+- The clean Maven reactor package succeeds; Docker image build could not be run locally because Docker is unavailable.
+
 ### Renovate Maven digest automation (2026-11-29)
 - Added a local Renovate rule to auto-merge only digest updates for `docker.io/library/maven`.
 - The rule explicitly requires CI/status checks and uses Renovate-managed merging; the inherited shared auto-merge rule is scoped to Erhardt GHCR images and bypasses tests.
