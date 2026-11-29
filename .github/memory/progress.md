@@ -12,6 +12,7 @@ The Paperless-AI Flow application is now **completely implemented** with all cor
 - ✅ Spring Boot 4.2 / Spring AI 2.1 dependency migration with Jackson 3 and OpenAI-compatible request regression tests (2026-11-29)
 - ✅ GitHub Copilot rules, `AGENTS.md` and memory bank in `.github/memory/` (since 2026-11-29)
 - ✅ Requested dependency and CI PRs merged; local, uncommitted Maven and container changes align Java 25 (2026-11-29)
+- ✅ Renovate auto-merge enabled for Maven Docker digest updates, gated by successful CI (2026-11-29)
 
 ### **COMPLETE END-TO-END DOCUMENT PROCESSING PIPELINE** ✅
 

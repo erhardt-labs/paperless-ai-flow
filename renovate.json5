@@ -3,6 +3,16 @@
   extends: [
     'github>erhardtconsulting/renovate-rules:default',
   ],
+  packageRules: [
+    {
+      matchDatasources: ['docker'],
+      matchPackageNames: ['docker.io/library/maven'],
+      matchUpdateTypes: ['digest'],
+      automerge: true,
+      ignoreTests: false,
+      platformAutomerge: false,
+    },
+  ],
   ignoreDeps: [
     'consulting.erhardt.paperless-ai-flow:parent',
     'consulting.erhardt.paperless-ai-flow:paperless-ngx-client'

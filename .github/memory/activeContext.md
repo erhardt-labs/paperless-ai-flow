@@ -2,6 +2,10 @@
 
 ## Current Work Focus
 
+### Renovate Maven digest automation (2026-11-29)
+- Added a local Renovate rule to auto-merge only digest updates for `docker.io/library/maven`.
+- The rule explicitly requires CI/status checks and uses Renovate-managed merging; the inherited shared auto-merge rule is scoped to Erhardt GHCR images and bypasses tests.
+
 ### Spring Boot 4 Migration (2026-11-29)
 - Upgraded Spring Boot to 4.2.0, Spring AI to 2.1.0, Jackson to 3.3.0, Awaitility to 4.4.0, and BOM-managed Caffeine to 3.3.1.
 - Migrated Jackson serializers and Lombok builders, and verified OpenAI-compatible JSON and OCR requests with WireMock.
