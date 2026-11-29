@@ -5,14 +5,18 @@ spring:
     web-application-type: none
   ai:
     openai:
-      api-key: ${OPENAI_API_KEY}
+      api-key: ${PAIF_OPENAI_API_KEY}
       chat:
-        base-url: https://openrouter.ai/api/v1
+        base-url: ${PAIF_OPENAI_URL:https://api.openai.com/v1}
+
+paif:
+  ocr-model: ${PAIF_OCR_MODEL:gpt-6.1-terra}
+  parsing-model: ${PAIF_PARSING_MODEL:gpt-6-luna}
 
 paperless:
   api:
-    base-url: ${PAPERLESS_BASE_URL}
-    token: ${PAPERLESS_TOKEN}
+    base-url: ${PAIF_PAPERLESS_BASE_URL}
+    token: ${PAIF_PAPERLESS_TOKEN}
   pipelines: []
 
 logging:

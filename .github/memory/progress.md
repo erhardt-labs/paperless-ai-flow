@@ -49,14 +49,14 @@ The Paperless-AI Flow application is now **completely implemented** with all cor
 - ✅ **PdfOcrService**: PDF-to-image conversion using ICEpdf with reactive processing (upgraded from PDFBox)
 - ✅ **OcrClient Interface**: Provider abstraction with OpenAI GPT-4V implementation
 - ✅ **OcrExtractionModel**: Spring AI integration for text extraction from images
-- ✅ **Configurable Models**: Per-pipeline OCR model selection (defaults to openai/gpt-4o)
+- ✅ **Configurable Models**: OCR defaults to `gpt-6.1-terra` with per-pipeline overrides; all metadata extractors default to `gpt-6-luna`.
 - ✅ **Error Handling**: Graceful degradation when OCR processing fails
 - ✅ **Image Quality**: ICEpdf provides superior rendering quality with 300 DPI output and antialiasing
 
 **5. Complete Configuration Framework**
 - ✅ **PipelineConfiguration**: Full @ConfigurationProperties with Spring Boot integration
 - ✅ **YAML-Based Configuration**: Complete pipeline definitions with nested configuration
-- ✅ **Environment Integration**: ${PAPERLESS_BASE_URL}, ${PAPERLESS_TOKEN}, ${OPENAI_API_KEY}
+- ✅ **Environment Integration**: `PAIF_PAPERLESS_BASE_URL`, `PAIF_PAPERLESS_TOKEN`, `PAIF_OPENAI_API_KEY`, `PAIF_OPENAI_URL`, `PAIF_OCR_MODEL`, and `PAIF_PARSING_MODEL`
 - ✅ **Pipeline Definitions**: Selector, polling, OCR, extraction, and patch configurations
 - ✅ **Working Example**: "rechnungen_de" pipeline configuration in application.yml
 - ✅ **Type Safety**: Lombok @Value/@Builder pattern for immutable configuration objects
@@ -171,7 +171,6 @@ The application is **fully functional** with complete end-to-end processing. All
 ### **VERIFIED: NO CRITICAL ISSUES** ✅
 
 **Minor Items (Non-blocking):**
-- **OCR Model Name**: TitleExtractionModel uses "openai/o4-mini" - should be "openai/o1-mini" (cosmetic typo)
 - **Error Message Enhancement**: Some error messages could be more descriptive for debugging
 - **Configuration Validation**: YAML validation could provide more specific error context
 

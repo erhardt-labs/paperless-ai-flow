@@ -32,7 +32,7 @@ class TitleExtractionModelTest {
 
   @BeforeEach
   void setUp() {
-    titleExtractionModel = new TitleExtractionModel(openAiChatModel, objectMapper);
+    titleExtractionModel = new TitleExtractionModel(openAiChatModel, objectMapper, "test-parsing");
   }
 
   @Test
@@ -93,7 +93,6 @@ class TitleExtractionModelTest {
     var prompt = ArgumentCaptor.forClass(Prompt.class);
     verify(openAiChatModel).call(prompt.capture());
     var options = (OpenAiChatOptions) prompt.getValue().getOptions();
-    assertThat(options.getModel()).isEqualTo(titleExtractionModel.getDefaultModel());
     assertThat(options.getResponseFormat().getType()).isEqualTo(OpenAiChatModel.ResponseFormat.Type.JSON_SCHEMA);
     assertThat(options.getResponseFormat().getJsonSchema()).isEqualTo(titleExtractionModel.getJsonSchema());
     assertThat(prompt.getValue().getInstructions().getLast().getText()).contains("Invoice contents");

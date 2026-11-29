@@ -3,7 +3,6 @@ package consulting.erhardt.paperless_ai_flow.ai.ocr;
 import consulting.erhardt.paperless_ai_flow.configs.PipelineConfiguration;
 import consulting.erhardt.paperless_ai_flow.utils.FileUtils;
 import lombok.NonNull;
-import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.messages.UserMessage;
@@ -11,6 +10,7 @@ import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.content.Media;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.stereotype.Service;
 import org.springframework.util.MimeTypeUtils;
@@ -27,14 +27,19 @@ import java.util.Objects;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class OcrExtractionModel implements OcrClient {
 
   private final OpenAiChatModel openAiChatModel;
+  private final String defaultModel;
+
+  public OcrExtractionModel(OpenAiChatModel openAiChatModel, @Value("${paif.ocr-model}") String defaultModel) {
+    this.openAiChatModel = openAiChatModel;
+    this.defaultModel = defaultModel;
+  }
 
   public Mono<String> extractText(PipelineConfiguration.PipelineDefinition pipelineDefinition, Media media) {
     return Mono.fromCallable(() -> {
-      var model = pipelineDefinition.getOcr().getModel();
+      var model = Objects.requireNonNullElse(pipelineDefinition.getOcr().getModel(), defaultModel);
       var prompt = Objects.requireNonNullElse(
         pipelineDefinition.getOcr().getPrompt(),
         FileUtils.readFileFromResources("prompts/ocr.txt")

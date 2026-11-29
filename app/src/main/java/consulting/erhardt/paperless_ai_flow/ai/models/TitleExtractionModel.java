@@ -4,6 +4,7 @@ import tools.jackson.databind.ObjectMapper;
 import consulting.erhardt.paperless_ai_flow.ai.dtos.TitleExtraction;
 import consulting.erhardt.paperless_ai_flow.utils.FileUtils;
 import org.springframework.ai.openai.OpenAiChatModel;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -13,9 +14,10 @@ public class TitleExtractionModel extends AbstractAiModel<TitleExtraction> {
 
   public TitleExtractionModel(
     OpenAiChatModel openAiChatModel,
-    ObjectMapper objectMapper
+    ObjectMapper objectMapper,
+    @Value("${paif.parsing-model}") String parsingModel
   ) {
-    super(openAiChatModel, objectMapper);
+    super(openAiChatModel, objectMapper, parsingModel);
   }
 
   @Override
@@ -26,11 +28,6 @@ public class TitleExtractionModel extends AbstractAiModel<TitleExtraction> {
   @Override
   protected String getJsonSchema() throws IOException {
     return FileUtils.readFileFromResources("schemas/title.json");
-  }
-
-  @Override
-  protected String getDefaultModel() {
-    return "openai/o4-mini";
   }
 
   @Override

@@ -36,6 +36,7 @@ class CorrespondentExtractionModelTest {
     correspondentExtractionModel = new CorrespondentExtractionModel(
       openAiChatModel,
       objectMapper,
+      "test-parsing",
       correspondentService
     );
   }

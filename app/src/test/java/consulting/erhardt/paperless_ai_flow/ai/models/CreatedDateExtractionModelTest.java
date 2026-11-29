@@ -24,7 +24,7 @@ class CreatedDateExtractionModelTest {
 
   @BeforeEach
   void setUp() {
-    createdDateExtractionModel = new CreatedDateExtractionModel(openAiChatModel, objectMapper);
+    createdDateExtractionModel = new CreatedDateExtractionModel(openAiChatModel, objectMapper, "test-parsing");
   }
 
   @Test

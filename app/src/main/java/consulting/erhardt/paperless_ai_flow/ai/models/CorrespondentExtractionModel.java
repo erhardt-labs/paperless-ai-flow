@@ -5,6 +5,7 @@ import consulting.erhardt.paperless_ai_flow.ai.dtos.CorrespondentExtraction;
 import consulting.erhardt.paperless_ai_flow.paperless_ngx.client.services.CorrespondentService;
 import consulting.erhardt.paperless_ai_flow.utils.FileUtils;
 import org.springframework.ai.openai.OpenAiChatModel;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import reactor.core.scheduler.Schedulers;
 
@@ -18,9 +19,10 @@ public class CorrespondentExtractionModel extends AbstractAiModel<CorrespondentE
   public CorrespondentExtractionModel(
     OpenAiChatModel openAiChatModel,
     ObjectMapper objectMapper,
+    @Value("${paif.parsing-model}") String parsingModel,
     CorrespondentService correspondentService
   ) {
-    super(openAiChatModel, objectMapper);
+    super(openAiChatModel, objectMapper, parsingModel);
 
     this.service = correspondentService;
   }
@@ -33,11 +35,6 @@ public class CorrespondentExtractionModel extends AbstractAiModel<CorrespondentE
   @Override
   protected String getJsonSchema() throws IOException {
     return FileUtils.readFileFromResources("schemas/correspondent.json");
-  }
-
-  @Override
-  protected String getDefaultModel() {
-    return "openai/o4-mini";
   }
 
   @Override

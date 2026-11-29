@@ -31,7 +31,7 @@ class OcrExtractionModelTest {
 
     @BeforeEach
     void setUp() {
-        ocrExtractionModel = new OcrExtractionModel(openAiChatModel);
+        ocrExtractionModel = new OcrExtractionModel(openAiChatModel, "global-ocr");
     }
 
     @Test
@@ -78,7 +78,7 @@ class OcrExtractionModelTest {
     @Test
     void shouldCreateOcrExtractionModel() {
         // When
-        var model = new OcrExtractionModel(openAiChatModel);
+        var model = new OcrExtractionModel(openAiChatModel, "global-ocr");
 
         // Then
         assertThat(model).isNotNull();

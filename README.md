@@ -53,9 +53,9 @@
 
 ```bash
 docker run -d \
-  -e PAPERLESS_BASE_URL=https://your-paperless-instance.com \
-  -e PAPERLESS_TOKEN=your-api-token \
-  -e OPENAI_API_KEY=your-openai-key \
+  -e PAIF_PAPERLESS_BASE_URL=https://your-paperless-instance.com \
+  -e PAIF_PAPERLESS_TOKEN=your-api-token \
+  -e PAIF_OPENAI_API_KEY=your-provider-key \
   -v $(pwd)/config.yml:/app/config/application.yaml \
   erhardt-labs/paperless-ai-flow:latest
 ```
@@ -77,14 +77,18 @@ Create an `application.yaml` file:
 spring:
   ai:
     openai:
-      api-key: ${OPENAI_API_KEY}
+      api-key: ${PAIF_OPENAI_API_KEY}
       chat:
-        base-url: https://openrouter.ai/api/v1  # Optional: Use OpenRouter
+        base-url: ${PAIF_OPENAI_URL:https://api.openai.com/v1}
+
+paif:
+  ocr-model: ${PAIF_OCR_MODEL:gpt-6.1-terra}
+  parsing-model: ${PAIF_PARSING_MODEL:gpt-6-luna}
 
 paperless:
   api:
-    base-url: ${PAPERLESS_BASE_URL}
-    token: ${PAPERLESS_TOKEN}
+    base-url: ${PAIF_PAPERLESS_BASE_URL}
+    token: ${PAIF_PAPERLESS_TOKEN}
   pipelines:
     - name: invoices_processing
       selector:
@@ -107,8 +111,11 @@ paperless:
           name: inbox
 ```
 
-For OpenAI-compatible endpoints, include the API version in the base URL (for example, OpenRouter uses
-`https://openrouter.ai/api/v1`). Existing overrides that end in `/api` must be updated.
+**Upgrading:** Rename `OPENAI_API_KEY`, `PAPERLESS_BASE_URL`, and `PAPERLESS_TOKEN` by adding the
+`PAIF_` prefix. The old names are no longer supported. The default provider is now OpenAI.
+To keep using OpenRouter, set `PAIF_OPENAI_URL=https://openrouter.ai/api/v1`, supply an OpenRouter
+key, and select model IDs supported by OpenRouter for both stages. Use the full versioned API root,
+not the `/chat/completions` endpoint.
 
 ## 📖 How It Works
 
@@ -157,7 +164,7 @@ paperless:
         interval: 30s                   # How often to poll for documents
         enabled: true                   # Enable/disable this pipeline
       ocr:
-        model: "openai/gpt-4o"         # OCR model (currently OpenAI GPT-4V)
+        model: "gpt-6.1-terra"         # Optional: overrides the global OCR model for this pipeline
         prompt: "custom prompt..."      # Optional: Custom OCR prompt
       extraction:                       # Configure which AI extractions to perform
         title: true
@@ -177,9 +184,12 @@ paperless:
 
 | Variable | Description | Required |
 |----------|-------------|----------|
-| `PAPERLESS_BASE_URL` | Paperless-ngx API base URL | Yes |
-| `PAPERLESS_TOKEN` | Paperless-ngx API token | Yes |
-| `OPENAI_API_KEY` | OpenAI API key | Yes |
+| `PAIF_PAPERLESS_BASE_URL` | Paperless-ngx API base URL | Yes |
+| `PAIF_PAPERLESS_TOKEN` | Paperless-ngx API token | Yes |
+| `PAIF_OPENAI_API_KEY` | API key for the selected AI provider | Yes |
+| `PAIF_OPENAI_URL` | API root for both AI stages (default: `https://api.openai.com/v1`) | No |
+| `PAIF_OCR_MODEL` | Default image-to-text model (`gpt-6.1-terra`) | No |
+| `PAIF_PARSING_MODEL` | Model for all five metadata extractors (`gpt-6-luna`) | No |
 
 ### Advanced Configuration
 
@@ -322,9 +332,9 @@ docker build -t paperless-ai-flow .
 # Run with local configuration
 docker run --rm \
   -v $(pwd)/config:/app/config \
-  -e PAPERLESS_BASE_URL=http://localhost:8000 \
-  -e PAPERLESS_TOKEN=your-token \
-  -e OPENAI_API_KEY=your-key \
+  -e PAIF_PAPERLESS_BASE_URL=http://localhost:8000 \
+  -e PAIF_PAPERLESS_TOKEN=your-token \
+  -e PAIF_OPENAI_API_KEY=your-key \
   paperless-ai-flow
 ```
 

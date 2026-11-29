@@ -19,6 +19,7 @@ import java.util.List;
 public abstract class AbstractAiModel<T> {
   protected final OpenAiChatModel openAiChatModel;
   protected final ObjectMapper objectMapper;
+  private final String parsingModel;
 
   public T process(@NonNull String content, String systemPrompt) throws IOException {
     // prepare prompts
@@ -37,8 +38,6 @@ public abstract class AbstractAiModel<T> {
 
   protected abstract String getJsonSchema() throws IOException;
 
-  protected abstract String getDefaultModel();
-
   protected abstract String getUserPrompt(String content);
 
   protected abstract Class<T> getResponseClass();
@@ -53,7 +52,7 @@ public abstract class AbstractAiModel<T> {
 
   private OpenAiChatOptions getChatOptions() throws IOException {
     return OpenAiChatOptions.builder()
-      .model(getDefaultModel())
+      .model(parsingModel)
       .responseFormat(ResponseFormat.builder()
         .type(ResponseFormat.Type.JSON_SCHEMA)
         .jsonSchema(getJsonSchema())

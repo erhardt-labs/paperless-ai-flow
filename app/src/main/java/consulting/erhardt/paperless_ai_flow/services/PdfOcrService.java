@@ -50,9 +50,7 @@ public class PdfOcrService {
 
   public Mono<String> processDocument(Document document, PipelineDefinition pipelineDefinition) {
     var documentId = document.getId();
-    var ocrConfig = pipelineDefinition.getOcr();
-
-    log.info("Processing document {} with OCR model: {}", documentId, ocrConfig.getModel());
+    log.info("Processing document {} with OCR", documentId);
 
     return documentService.downloadById(document.getId())
       .flatMapMany(pdfBytes -> convertPdfToImages(pdfBytes, documentId))

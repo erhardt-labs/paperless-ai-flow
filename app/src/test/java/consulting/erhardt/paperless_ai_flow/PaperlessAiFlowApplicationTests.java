@@ -30,7 +30,8 @@ import static org.assertj.core.api.Assertions.assertThat;
     "paperless.pipelines[0].selector.required-tags[0]=inbox",
     "paperless.pipelines[0].polling.interval=PT10S",
     "paperless.pipelines[0].polling.enabled=false",
-    "paperless.pipelines[0].ocr.model=openai/gpt-4o",
+    "PAIF_PARSING_MODEL=test/parsing",
+    "paif.ocr-model=test/ocr",
     "paperless.pipelines[0].ocr.prompt=Extract text from this document"
   }
 )
@@ -43,8 +44,7 @@ class PaperlessAiFlowApplicationTests {
 
   @DynamicPropertySource
   static void registerOpenAiUrl(DynamicPropertyRegistry registry) {
-    registry.add("spring.ai.openai.base-url", () -> OPENAI.getRuntimeInfo().getHttpBaseUrl() + "/v1");
-    registry.add("spring.ai.openai.chat.base-url", () -> OPENAI.getRuntimeInfo().getHttpBaseUrl() + "/v1");
+    registry.add("PAIF_OPENAI_URL", () -> OPENAI.getRuntimeInfo().getHttpBaseUrl() + "/api/v1");
   }
 
   @Autowired
@@ -68,10 +68,10 @@ class PaperlessAiFlowApplicationTests {
 
     assertThat(titleModel.process("Invoice contents", null).getTitle()).isEqualTo("Invoice");
 
-    OPENAI.verify(postRequestedFor(urlEqualTo("/v1/chat/completions"))
+    OPENAI.verify(postRequestedFor(urlEqualTo("/api/v1/chat/completions"))
       .withRequestBody(matchingJsonPath("$.response_format.type", equalTo("json_schema")))
       .withRequestBody(matchingJsonPath("$.response_format.json_schema.schema.properties.title.type", equalTo("string")))
-      .withRequestBody(matchingJsonPath("$.model", equalTo("openai/o4-mini"))));
+      .withRequestBody(matchingJsonPath("$.model", equalTo("test/parsing"))));
   }
 
   @Test
@@ -80,19 +80,18 @@ class PaperlessAiFlowApplicationTests {
     var pipeline = PipelineConfiguration.PipelineDefinition.builder()
       .name("test")
       .selector(PipelineConfiguration.SelectorConfiguration.builder().build())
-      .ocr(PipelineConfiguration.OcrConfiguration.builder().model("gpt-4o").prompt("Read this").build())
       .build();
     var media = new Media(MimeTypeUtils.IMAGE_JPEG, new ByteArrayResource(new byte[]{1, 2, 3}));
 
     assertThat(ocrModel.extractText(pipeline, media).block()).isEqualTo("Extracted text");
 
-    OPENAI.verify(postRequestedFor(urlEqualTo("/v1/chat/completions"))
-      .withRequestBody(matchingJsonPath("$.model", equalTo("gpt-4o")))
+    OPENAI.verify(postRequestedFor(urlEqualTo("/api/v1/chat/completions"))
+      .withRequestBody(matchingJsonPath("$.model", equalTo("test/ocr")))
       .withRequestBody(matchingJsonPath("$.messages[0].content[?(@.type == 'image_url')]")));
   }
 
   private void stubChatCompletion(String content) {
-    OPENAI.stubFor(post(urlEqualTo("/v1/chat/completions"))
+    OPENAI.stubFor(post(urlEqualTo("/api/v1/chat/completions"))
       .willReturn(okJson("""
         {"id":"chatcmpl-test","object":"chat.completion","created":0,"model":"test-model",
          "choices":[{"index":0,"message":{"role":"assistant","content":"%s"},"finish_reason":"stop"}]}

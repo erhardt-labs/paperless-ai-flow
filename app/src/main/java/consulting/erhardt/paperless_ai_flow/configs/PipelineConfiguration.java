@@ -104,9 +104,7 @@ public class PipelineConfiguration {
   @Value
   @Builder
   public static class OcrConfiguration {
-    @NonNull
-    @Builder.Default
-    String model = "openai/gpt-4o";
+    String model;
 
     String prompt;
   }

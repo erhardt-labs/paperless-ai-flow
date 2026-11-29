@@ -5,6 +5,7 @@ import consulting.erhardt.paperless_ai_flow.ai.dtos.TagsExtraction;
 import consulting.erhardt.paperless_ai_flow.paperless_ngx.client.services.TagService;
 import consulting.erhardt.paperless_ai_flow.utils.FileUtils;
 import org.springframework.ai.openai.OpenAiChatModel;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import reactor.core.scheduler.Schedulers;
 
@@ -17,9 +18,10 @@ public class TagExtractionModel extends AbstractAiModel<TagsExtraction> {
   public TagExtractionModel(
     OpenAiChatModel openAiChatModel,
     ObjectMapper objectMapper,
+    @Value("${paif.parsing-model}") String parsingModel,
     TagService service
   ) {
-    super(openAiChatModel, objectMapper);
+    super(openAiChatModel, objectMapper, parsingModel);
 
     this.service = service;
   }
@@ -32,11 +34,6 @@ public class TagExtractionModel extends AbstractAiModel<TagsExtraction> {
   @Override
   protected String getJsonSchema() throws IOException {
     return FileUtils.readFileFromResources("schemas/tags.json");
-  }
-
-  @Override
-  protected String getDefaultModel() {
-    return "openai/o4-mini";
   }
 
   @Override
