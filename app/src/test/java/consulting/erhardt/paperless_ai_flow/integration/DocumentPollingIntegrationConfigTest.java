@@ -1,7 +1,6 @@
 package consulting.erhardt.paperless_ai_flow.integration;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import consulting.erhardt.paperless_ai_flow.configs.PipelineConfiguration;
 import consulting.erhardt.paperless_ai_flow.paperless_ngx.client.dtos.Document;
@@ -59,7 +58,7 @@ class DocumentPollingIntegrationConfigTest {
     .options(wireMockConfig().dynamicPort())
     .build();
 
-  private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper().registerModule(new JavaTimeModule());
+  private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
   @DynamicPropertySource
   static void registerProperties(DynamicPropertyRegistry registry) {

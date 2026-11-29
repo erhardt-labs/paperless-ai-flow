@@ -8,10 +8,10 @@
 - **GraalVM compatibility** consideration for native image builds (future enhancement)
 
 ### Frameworks & Libraries
-- **Spring Boot 3.5.6** for application framework and auto-configuration
+- **Spring Boot 4.2.0** for application framework and auto-configuration
 - **Spring Integration** for message-driven architecture and polling
 - **Spring WebFlux** for reactive web stack and HTTP clients
-- **Spring AI 1.0.2** with OpenAI integration for LLM/OCR providers
+- **Spring AI 2.1.0** with OpenAI integration for LLM/OCR providers
 - **Spring Configuration Processor** for YAML configuration binding and IDE support
 - **Project Reactor** (Mono/Flux) for reactive programming throughout the entire stack
 
@@ -157,7 +157,7 @@ resources:
 ```xml
 <properties>
     <java.version>25</java.version>
-    <spring-ai.version>1.0.2</spring-ai.version>
+    <spring-ai.version>2.1.0</spring-ai.version>
 </properties>
 
 <!-- Core Spring Boot -->

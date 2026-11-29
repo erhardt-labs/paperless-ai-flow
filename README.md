@@ -3,7 +3,7 @@
 <div align="center">
 
 [![Java](https://img.shields.io/badge/Java-25-orange.svg)](https://openjdk.java.net/projects/jdk/25/)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2-brightgreen.svg)](https://spring.io/projects/spring-boot)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2-brightgreen.svg)](https://spring.io/projects/spring-boot)
 [![Maven](https://img.shields.io/badge/Maven-4.0-blue.svg)](https://maven.apache.org/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 
@@ -79,7 +79,7 @@ spring:
     openai:
       api-key: ${OPENAI_API_KEY}
       chat:
-        base-url: https://openrouter.ai/api  # Optional: Use OpenRouter
+        base-url: https://openrouter.ai/api/v1  # Optional: Use OpenRouter
 
 paperless:
   api:
@@ -106,6 +106,9 @@ paperless:
           type: tag
           name: inbox
 ```
+
+For OpenAI-compatible endpoints, include the API version in the base URL (for example, OpenRouter uses
+`https://openrouter.ai/api/v1`). Existing overrides that end in `/api` must be updated.
 
 ## 📖 How It Works
 
@@ -242,9 +245,9 @@ paperless-ai-flow/
 ### Technology Stack
 
 - **Java 25**: Modern language features and performance
-- **Spring Boot 3.2**: Production-ready application framework
+- **Spring Boot 4.2**: Production-ready application framework
 - **Spring Integration**: Pipeline orchestration and message processing
-- **Spring AI**: Integration with OpenAI and other AI providers
+- **Spring AI 2.1**: Integration with OpenAI and other AI providers
 - **Project Reactor**: Reactive programming for non-blocking I/O
 - **Apache PDFBox**: PDF processing and image conversion
 

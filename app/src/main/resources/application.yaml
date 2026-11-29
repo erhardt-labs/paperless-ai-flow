@@ -7,7 +7,7 @@ spring:
     openai:
       api-key: ${OPENAI_API_KEY}
       chat:
-        base-url: https://openrouter.ai/api
+        base-url: https://openrouter.ai/api/v1
 
 paperless:
   api:

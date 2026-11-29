@@ -1,7 +1,23 @@
 package consulting.erhardt.paperless_ai_flow;
 
+import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
+import consulting.erhardt.paperless_ai_flow.ai.models.TitleExtractionModel;
+import consulting.erhardt.paperless_ai_flow.ai.ocr.OcrExtractionModel;
+import consulting.erhardt.paperless_ai_flow.configs.PipelineConfiguration;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.springframework.ai.content.Media;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.util.MimeTypeUtils;
+
+import static com.github.tomakehurst.wiremock.client.WireMock.*;
+import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
+import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(
   classes = PaperlessAiFlowApplication.class,
@@ -20,8 +36,66 @@ import org.springframework.boot.test.context.SpringBootTest;
 )
 class PaperlessAiFlowApplicationTests {
 
+  @RegisterExtension
+  static final WireMockExtension OPENAI = WireMockExtension.newInstance()
+    .options(wireMockConfig().dynamicPort())
+    .build();
+
+  @DynamicPropertySource
+  static void registerOpenAiUrl(DynamicPropertyRegistry registry) {
+    registry.add("spring.ai.openai.base-url", () -> OPENAI.getRuntimeInfo().getHttpBaseUrl() + "/v1");
+    registry.add("spring.ai.openai.chat.base-url", () -> OPENAI.getRuntimeInfo().getHttpBaseUrl() + "/v1");
+  }
+
+  @Autowired
+  TitleExtractionModel titleModel;
+
+  @Autowired
+  OcrExtractionModel ocrModel;
+
+  @BeforeEach
+  void resetOpenAi() {
+    OPENAI.resetAll();
+  }
+
   @Test
   void contextLoads() {
   }
 
+  @Test
+  void titleExtractionSendsStructuredOutputSchema() throws Exception {
+    stubChatCompletion("{\\\"title\\\":\\\"Invoice\\\"}");
+
+    assertThat(titleModel.process("Invoice contents", null).getTitle()).isEqualTo("Invoice");
+
+    OPENAI.verify(postRequestedFor(urlEqualTo("/v1/chat/completions"))
+      .withRequestBody(matchingJsonPath("$.response_format.type", equalTo("json_schema")))
+      .withRequestBody(matchingJsonPath("$.response_format.json_schema.schema.properties.title.type", equalTo("string")))
+      .withRequestBody(matchingJsonPath("$.model", equalTo("openai/o4-mini"))));
+  }
+
+  @Test
+  void ocrSendsImageAndConfiguredModel() {
+    stubChatCompletion("Extracted text");
+    var pipeline = PipelineConfiguration.PipelineDefinition.builder()
+      .name("test")
+      .selector(PipelineConfiguration.SelectorConfiguration.builder().build())
+      .ocr(PipelineConfiguration.OcrConfiguration.builder().model("gpt-4o").prompt("Read this").build())
+      .build();
+    var media = new Media(MimeTypeUtils.IMAGE_JPEG, new ByteArrayResource(new byte[]{1, 2, 3}));
+
+    assertThat(ocrModel.extractText(pipeline, media).block()).isEqualTo("Extracted text");
+
+    OPENAI.verify(postRequestedFor(urlEqualTo("/v1/chat/completions"))
+      .withRequestBody(matchingJsonPath("$.model", equalTo("gpt-4o")))
+      .withRequestBody(matchingJsonPath("$.messages[0].content[?(@.type == 'image_url')]")));
+  }
+
+  private void stubChatCompletion(String content) {
+    OPENAI.stubFor(post(urlEqualTo("/v1/chat/completions"))
+      .willReturn(okJson("""
+        {"id":"chatcmpl-test","object":"chat.completion","created":0,"model":"test-model",
+         "choices":[{"index":0,"message":{"role":"assistant","content":"%s"},"finish_reason":"stop"}]}
+        """.formatted(content))));
+  }
 }

@@ -5,13 +5,21 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.mockito.ArgumentCaptor;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.model.Generation;
+import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.content.Media;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.util.MimeTypeUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class OcrExtractionModelTest {
@@ -102,6 +110,28 @@ class OcrExtractionModelTest {
         assertThrows(NullPointerException.class, () -> {
             result.block();
         });
+    }
+
+    @Test
+    void shouldSendConfiguredPromptAndImageToModel() {
+        var response = mock(ChatResponse.class);
+        var generation = mock(Generation.class);
+        var message = mock(AssistantMessage.class);
+        when(openAiChatModel.call(any(Prompt.class))).thenReturn(response);
+        when(response.getResult()).thenReturn(generation);
+        when(generation.getOutput()).thenReturn(message);
+        when(message.getText()).thenReturn("Extracted text");
+        var media = createTestMedia();
+
+        assertThat(ocrExtractionModel.extractText(createPipelineDefinition("gpt-4o", "Read this"), media).block())
+                .isEqualTo("Extracted text");
+
+        var prompt = ArgumentCaptor.forClass(Prompt.class);
+        verify(openAiChatModel).call(prompt.capture());
+        assertThat(prompt.getValue().getOptions().getModel()).isEqualTo("gpt-4o");
+        var userMessage = (UserMessage) prompt.getValue().getInstructions().getFirst();
+        assertThat(userMessage.getText()).isEqualTo("Read this");
+        assertThat(userMessage.getMedia()).containsExactly(media);
     }
 
     private PipelineConfiguration.PipelineDefinition createPipelineDefinition(String model, String prompt) {

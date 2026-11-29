@@ -1,6 +1,6 @@
 package consulting.erhardt.paperless_ai_flow.ai.models;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import consulting.erhardt.paperless_ai_flow.ai.dtos.TagsExtraction;
 import consulting.erhardt.paperless_ai_flow.paperless_ngx.client.services.TagService;
 import consulting.erhardt.paperless_ai_flow.utils.FileUtils;

@@ -1,24 +1,22 @@
 package consulting.erhardt.paperless_ai_flow.ai.dtos;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.networknt.schema.JsonSchema;
-import com.networknt.schema.JsonSchemaFactory;
-import com.networknt.schema.SpecVersion;
-import com.networknt.schema.ValidationMessage;
+import tools.jackson.databind.ObjectMapper;
+import com.networknt.schema.Schema;
+import com.networknt.schema.SchemaRegistry;
+import com.networknt.schema.dialect.Dialects;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class TitleExtractionTest {
 
   private ObjectMapper objectMapper;
-  private JsonSchema schema;
+  private Schema schema;
 
   @BeforeEach
   void setUp() throws IOException {
@@ -26,7 +24,7 @@ class TitleExtractionTest {
 
     // Load JSON schema
     try (InputStream schemaStream = new ClassPathResource("schemas/title.json").getInputStream()) {
-      var factory = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012);
+      var factory = SchemaRegistry.withDialect(Dialects.getDraft202012());
       schema = factory.getSchema(schemaStream);
     }
   }
@@ -39,7 +37,7 @@ class TitleExtractionTest {
     // When
     var json = objectMapper.writeValueAsString(titleDto);
     var jsonNode = objectMapper.readTree(json);
-    Set<ValidationMessage> validationMessages = schema.validate(jsonNode);
+    var validationMessages = schema.validate(jsonNode);
 
     // Then
     assertThat(validationMessages).isEmpty();
@@ -54,7 +52,7 @@ class TitleExtractionTest {
     // When
     var json = objectMapper.writeValueAsString(titleDto);
     var jsonNode = objectMapper.readTree(json);
-    Set<ValidationMessage> validationMessages = schema.validate(jsonNode);
+    var validationMessages = schema.validate(jsonNode);
 
     // Then
     assertThat(validationMessages).isEmpty();
@@ -69,7 +67,7 @@ class TitleExtractionTest {
     // When
     var json = objectMapper.writeValueAsString(titleDto);
     var jsonNode = objectMapper.readTree(json);
-    Set<ValidationMessage> validationMessages = schema.validate(jsonNode);
+    var validationMessages = schema.validate(jsonNode);
 
     // Then
     assertThat(validationMessages).isEmpty();
@@ -96,7 +94,7 @@ class TitleExtractionTest {
     var jsonNode = objectMapper.readTree(invalidJson);
 
     // When
-    Set<ValidationMessage> validationMessages = schema.validate(jsonNode);
+    var validationMessages = schema.validate(jsonNode);
 
     // Then
     assertThat(validationMessages).isNotEmpty();
@@ -109,7 +107,7 @@ class TitleExtractionTest {
     var jsonNode = objectMapper.readTree(invalidJson);
 
     // When
-    Set<ValidationMessage> validationMessages = schema.validate(jsonNode);
+    var validationMessages = schema.validate(jsonNode);
 
     // Then
     assertThat(validationMessages).isNotEmpty();

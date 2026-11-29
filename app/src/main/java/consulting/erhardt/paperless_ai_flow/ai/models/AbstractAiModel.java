@@ -1,6 +1,6 @@
 package consulting.erhardt.paperless_ai_flow.ai.models;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -9,7 +9,7 @@ import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
-import org.springframework.ai.openai.api.ResponseFormat;
+import org.springframework.ai.openai.OpenAiChatModel.ResponseFormat;
 
 import java.io.IOException;
 import java.util.List;
@@ -54,7 +54,10 @@ public abstract class AbstractAiModel<T> {
   private OpenAiChatOptions getChatOptions() throws IOException {
     return OpenAiChatOptions.builder()
       .model(getDefaultModel())
-      .responseFormat(new ResponseFormat(ResponseFormat.Type.JSON_SCHEMA, getJsonSchema()))
+      .responseFormat(ResponseFormat.builder()
+        .type(ResponseFormat.Type.JSON_SCHEMA)
+        .jsonSchema(getJsonSchema())
+        .build())
       .build();
   }
 }

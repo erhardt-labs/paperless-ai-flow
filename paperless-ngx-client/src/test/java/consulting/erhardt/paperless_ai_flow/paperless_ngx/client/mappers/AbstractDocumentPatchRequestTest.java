@@ -1,13 +1,11 @@
 package consulting.erhardt.paperless_ai_flow.paperless_ngx.client.mappers;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import com.networknt.schema.JsonSchema;
-import com.networknt.schema.JsonSchemaFactory;
-import com.networknt.schema.SpecVersion;
-import com.networknt.schema.ValidationMessage;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
+import com.networknt.schema.Schema;
+import com.networknt.schema.SchemaRegistry;
+import com.networknt.schema.dialect.Dialects;
 import consulting.erhardt.paperless_ai_flow.paperless_ngx.client.entities.DocumentPatchRequest;
 import org.junit.jupiter.api.BeforeAll;
 
@@ -23,18 +21,15 @@ import static org.junit.jupiter.api.Assertions.*;
 public abstract class AbstractDocumentPatchRequestTest {
 
   protected static final ObjectMapper MAPPER = new ObjectMapper();
-  protected static JsonSchema SCHEMA;
+  protected static Schema SCHEMA;
 
   @BeforeAll
   static void setup() throws Exception {
-    // Register JavaTimeModule so LocalDate honors @JsonFormat
-    MAPPER.registerModule(new JavaTimeModule());
-
     // Load JSON Schema from test resources
     try (var is = AbstractDocumentPatchRequestTest.class.getResourceAsStream("/schemas/PatchedDocumentRequest.json")) {
       assertNotNull(is, "Schema resource not found at /schemas/PatchedDocumentRequest.json");
       var schemaNode = MAPPER.readTree(is);
-      var factory = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012);
+      var factory = SchemaRegistry.withDialect(Dialects.getDraft202012());
       SCHEMA = factory.getSchema(schemaNode);
     }
   }
@@ -42,7 +37,7 @@ public abstract class AbstractDocumentPatchRequestTest {
   /**
    * Serialize a request and return the parsed ObjectNode.
    */
-  protected static ObjectNode toJson(DocumentPatchRequest req) throws JsonProcessingException {
+  protected static ObjectNode toJson(DocumentPatchRequest req) throws JacksonException {
     var json = MAPPER.writeValueAsString(req);
     var node = MAPPER.readTree(json);
     assertTrue(node.isObject(), "Serialized JSON must be an object");
@@ -53,9 +48,9 @@ public abstract class AbstractDocumentPatchRequestTest {
    * Validate against schema.
    */
   protected static void assertSchemaValid(ObjectNode node) {
-    Set<ValidationMessage> errors = SCHEMA.validate(node);
+    var errors = SCHEMA.validate(node);
     assertTrue(errors.isEmpty(), () -> "Schema violations:\n" + String.join("\n",
-      errors.stream().map(ValidationMessage::toString).toList()));
+      errors.stream().map(Object::toString).toList()));
   }
 
   /**
@@ -63,7 +58,7 @@ public abstract class AbstractDocumentPatchRequestTest {
    */
   protected static void assertExactFields(ObjectNode node, Set<String> expectedKeys) {
     var actual = new LinkedHashSet<String>();
-    node.fieldNames().forEachRemaining(actual::add);
+    actual.addAll(node.propertyNames());
     assertEquals(expectedKeys, actual, "JSON must contain exactly the expected fields");
   }
 

@@ -1,8 +1,8 @@
 package consulting.erhardt.paperless_ai_flow.serializers;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.annotation.JsonDeserialize;
 import lombok.Builder;
 import lombok.Value;
 import org.junit.jupiter.api.DisplayName;
@@ -21,19 +21,19 @@ class MapAsArrayDeserializerTest {
 
   @Value
   @Builder
-  @com.fasterxml.jackson.databind.annotation.JsonDeserialize(builder = TestDto.TestDtoBuilder.class)
+  @tools.jackson.databind.annotation.JsonDeserialize(builder = TestDto.TestDtoBuilder.class)
   private static class TestDto {
     @JsonDeserialize(using = MapAsArrayDeserializer.class)
     Map<Integer, String> customFields;
 
-    @com.fasterxml.jackson.databind.annotation.JsonPOJOBuilder(withPrefix = "")
+    @tools.jackson.databind.annotation.JsonPOJOBuilder(withPrefix = "")
     public static class TestDtoBuilder {
     }
   }
 
   @Test
   @DisplayName("Should deserialize valid custom fields array")
-  void deserialize_validArray_returnsMap() throws JsonProcessingException {
+  void deserialize_validArray_returnsMap() throws JacksonException {
     // Arrange
     var json = """
       {
@@ -56,7 +56,7 @@ class MapAsArrayDeserializerTest {
 
   @Test
   @DisplayName("Should deserialize empty array")
-  void deserialize_emptyArray_returnsEmptyMap() throws JsonProcessingException {
+  void deserialize_emptyArray_returnsEmptyMap() throws JacksonException {
     // Arrange
     var json = """
       {
@@ -74,7 +74,7 @@ class MapAsArrayDeserializerTest {
 
   @Test
   @DisplayName("Should preserve insertion order")
-  void deserialize_multipleEntries_preservesOrder() throws JsonProcessingException {
+  void deserialize_multipleEntries_preservesOrder() throws JacksonException {
     // Arrange
     var json = """
       {
@@ -109,7 +109,7 @@ class MapAsArrayDeserializerTest {
       """;
 
     // Act & Assert
-    var exception = assertThrows(JsonProcessingException.class, () ->
+    var exception = assertThrows(JacksonException.class, () ->
       objectMapper.readValue(json, TestDto.class)
     );
     assertTrue(exception.getMessage().contains("Expected an array"));
@@ -128,7 +128,7 @@ class MapAsArrayDeserializerTest {
       """;
 
     // Act & Assert
-    var exception = assertThrows(JsonProcessingException.class, () ->
+    var exception = assertThrows(JacksonException.class, () ->
       objectMapper.readValue(json, TestDto.class)
     );
     assertTrue(exception.getMessage().contains("must have 'key' and 'value'"));
@@ -147,7 +147,7 @@ class MapAsArrayDeserializerTest {
       """;
 
     // Act & Assert
-    var exception = assertThrows(JsonProcessingException.class, () ->
+    var exception = assertThrows(JacksonException.class, () ->
       objectMapper.readValue(json, TestDto.class)
     );
     assertTrue(exception.getMessage().contains("must have 'key' and 'value'"));
@@ -155,7 +155,7 @@ class MapAsArrayDeserializerTest {
 
   @Test
   @DisplayName("Should handle string values with special characters")
-  void deserialize_specialCharactersInValue_deserializesCorrectly() throws JsonProcessingException {
+  void deserialize_specialCharactersInValue_deserializesCorrectly() throws JacksonException {
     // Arrange
     var json = """
       {
@@ -178,7 +178,7 @@ class MapAsArrayDeserializerTest {
 
   @Test
   @DisplayName("Should handle large key values")
-  void deserialize_largeKeyValues_deserializesCorrectly() throws JsonProcessingException {
+  void deserialize_largeKeyValues_deserializesCorrectly() throws JacksonException {
     // Arrange
     var json = """
       {
@@ -197,7 +197,7 @@ class MapAsArrayDeserializerTest {
 
   @Test
   @DisplayName("Should handle empty string values")
-  void deserialize_emptyStringValue_deserializesCorrectly() throws JsonProcessingException {
+  void deserialize_emptyStringValue_deserializesCorrectly() throws JacksonException {
     // Arrange
     var json = """
       {

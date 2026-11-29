@@ -1,6 +1,6 @@
 package consulting.erhardt.paperless_ai_flow.paperless_ngx.client.entities;
 
-import com.fasterxml.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ArrayNode;
 import consulting.erhardt.paperless_ai_flow.paperless_ngx.client.mappers.AbstractDocumentPatchRequestTest;
 import lombok.NonNull;
 import org.junit.jupiter.api.DisplayName;

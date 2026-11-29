@@ -2,6 +2,11 @@
 
 ## Current Work Focus
 
+### Spring Boot 4 Migration (2026-11-29)
+- Upgraded Spring Boot to 4.2.0, Spring AI to 2.1.0, Jackson to 3.3.0, Awaitility to 4.4.0, and BOM-managed Caffeine to 3.3.1.
+- Migrated Jackson serializers and Lombok builders, and verified OpenAI-compatible JSON and OCR requests with WireMock.
+- Spring AI 2 uses the configured OpenAI base URL as the full API root; OpenRouter now requires `/api/v1`.
+
 ### Java 25 and Dependency Updates (2026-11-29)
 - Merged the 14 requested dependency, container and GitHub Actions PRs, resolving the conflict in PR #31.
 - Local uncommitted changes align Maven compiler settings, container build/runtime images, CI labels and documentation with Java 25.

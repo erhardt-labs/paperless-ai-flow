@@ -12,10 +12,6 @@
 
   <artifactId>paperless-ngx-client</artifactId>
 
-  <properties>
-    <caffeine.version>3.2.3</caffeine.version>
-  </properties>
-
   <dependencies>
     <dependency>
       <groupId>org.springframework.boot</groupId>
@@ -26,7 +22,7 @@
       <artifactId>spring-boot-starter-cache</artifactId>
     </dependency>
     <dependency>
-      <groupId>com.fasterxml.jackson.core</groupId>
+      <groupId>tools.jackson.core</groupId>
       <artifactId>jackson-databind</artifactId>
     </dependency>
     <dependency>
@@ -37,7 +33,6 @@
     <dependency>
       <groupId>com.github.ben-manes.caffeine</groupId>
       <artifactId>caffeine</artifactId>
-      <version>${caffeine.version}</version>
     </dependency>
     <dependency>
       <groupId>org.mapstruct</groupId>
@@ -45,9 +40,15 @@
       <version>${mapstruct.version}</version>
     </dependency>
     <dependency>
-      <groupId>org.wiremock.integrations</groupId>
-      <artifactId>wiremock-spring-boot</artifactId>
-      <version>${wiremock-spring-boot.version}</version>
+      <groupId>org.wiremock</groupId>
+      <artifactId>wiremock-standalone</artifactId>
+      <version>${wiremock.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.networknt</groupId>
+      <artifactId>json-schema-validator</artifactId>
+      <scope>test</scope>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
@@ -97,6 +98,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-dependency-plugin</artifactId>
+        <version>${maven-dependency.version}</version>
         <executions>
           <execution>
             <goals>

@@ -132,6 +132,11 @@
 
 ## AI Processing & Spring AI Integration
 
+### Spring AI 2 OpenAI-compatible Requests
+- `OpenAiChatModel` requires `OpenAiChatOptions` for model-specific options; generic `ChatOptions` can fail at runtime.
+- The configured OpenAI base URL is the API root. Include `/v1` for OpenRouter (`https://openrouter.ai/api/v1`) and verify request paths with WireMock.
+- Configure Lombok `lombok.jacksonized.jacksonVersion += 3` so generated builders work with Jackson 3.
+
 ### Template Method Pattern for AI Processing
 **Core Principle:** Consistent AI processing flow with customizable extraction logic using AbstractAiModel<T> template method pattern.
 

@@ -7,10 +7,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.messages.UserMessage;
-import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.content.Media;
 import org.springframework.ai.openai.OpenAiChatModel;
+import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.stereotype.Service;
 import org.springframework.util.MimeTypeUtils;
@@ -49,7 +49,7 @@ public class OcrExtractionModel implements OcrClient {
   }
 
   @SneakyThrows
-  private String process(@NonNull Media media, @NonNull String promptText, @NonNull ChatOptions options) {
+  private String process(@NonNull Media media, @NonNull String promptText, @NonNull OpenAiChatOptions options) {
     var userMessage = UserMessage.builder()
       .text(promptText)
       .media(media)
@@ -61,8 +61,8 @@ public class OcrExtractionModel implements OcrClient {
     return response.getResult().getOutput().getText();
   }
 
-  private ChatOptions getChatOptions(@NonNull String model) {
-    return ChatOptions.builder()
+  private OpenAiChatOptions getChatOptions(@NonNull String model) {
+    return OpenAiChatOptions.builder()
       .model(model)
       .build();
   }

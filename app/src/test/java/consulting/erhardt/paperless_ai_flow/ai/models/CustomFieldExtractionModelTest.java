@@ -1,6 +1,6 @@
 package consulting.erhardt.paperless_ai_flow.ai.models;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import consulting.erhardt.paperless_ai_flow.ai.models.CustomFieldExtractionModel;
 import consulting.erhardt.paperless_ai_flow.paperless_ngx.client.dtos.CustomField;
 import consulting.erhardt.paperless_ai_flow.paperless_ngx.client.services.CustomFieldsService;
