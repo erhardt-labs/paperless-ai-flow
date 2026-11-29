@@ -6,7 +6,7 @@
   packageRules: [
     {
       matchDatasources: ['docker'],
-      matchPackageNames: ['docker.io/library/maven'],
+      matchPackageNames: ['docker.io/library/maven', 'docker.io/library/eclipse-temurin'],
       matchUpdateTypes: ['digest'],
       automerge: true,
       ignoreTests: false,
