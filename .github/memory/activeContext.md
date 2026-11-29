@@ -2,6 +2,12 @@
 
 ## Current Work Focus
 
+### Recent Change: AI Tooling Consolidated on GitHub Copilot (2026-11-29)
+- AI agent rules now use GitHub Copilot (`.github/copilot-instructions.md`, `.github/instructions/`).
+- Memory bank moved from `memory-bank/` to `.github/memory/` (`projectBrief.md` renamed to `projectbrief.md`; learnings in `self-improvement/`).
+- Added `AGENTS.md` with build commands, rule pointers and carried-over coding guidelines.
+- `raw_reflection_log.md` and `tasks/*` are now local-only (git-ignored).
+
 ### Phase: PRODUCTION READY - Complete Implementation ✅ (UPDATED)
 - **Status:** **FULLY FUNCTIONAL** end-to-end document processing pipeline with all components implemented
 - **Current State:** The application is production-ready with complete Spring Integration pipeline processing
@@ -250,7 +256,7 @@ paperless-ai-flow/
 - **JUnit 5 + Testcontainers** for comprehensive testing
 
 ## Critical API Integration Knowledge
-- **Paperless API Reference** documented in `memory-bank/paperless_api_reference.md`
+- **Paperless API Reference** documented in `.github/memory/paperless_api_reference.md`
 - **Token Authentication** required for headless operation
 - **Custom Field Queries** essential for idempotency and selective processing
 - **Bulk Operations** enable efficient metadata updates

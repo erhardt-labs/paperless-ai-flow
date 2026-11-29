@@ -6,7 +6,7 @@
 **Core Principle:** Memory bank files follow a hierarchical relationship with clear separation of concerns.
 
 **File Hierarchy:**
-1. `projectBrief.md` - Foundation document (requirements, features, success criteria)
+1. `projectbrief.md` - Foundation document (requirements, features, success criteria)
 2. `productContext.md` - Product rationale (problems solved, user value, market gap)
 3. `systemPatterns.md` - Architecture and design patterns
 4. `techContext.md` - Technology stack and technical decisions
@@ -494,3 +494,30 @@ class ExternalApiIntegrationTest {
 - **Realistic testing:** Mock responses match actual external API behavior
 - **Regression prevention:** Automated validation prevents compatibility issues
 - **Documentation:** Tests serve as executable API compatibility documentation
+
+## Build & Testing
+
+### Maven Multi-Module Build Rule (Critical)
+- **Never use `-pl`** (e.g. `mvn test -pl app`): `app` depends on `paperless-ngx-client`, and isolated module builds break reactor order, dependency resolution and Lombok/MapStruct annotation processing.
+- Always run from the project root: `./mvnw test`, `./mvnw test verify`, `./mvnw clean install`.
+
+### Unit Testing Strategy
+- Quick coverage wins: test object creation, configuration validation, pipeline setup and error handling with simple mocks.
+- Avoid unnecessary Mockito stubbing (strict stubs fail); rely on existing WireMock tests for client HTTP behavior.
+- Do not let tests process real PDFs in `PdfOcrService` (can hang) - mock dependencies; test OCR configuration/pipeline instead.
+- Use JaCoCo reports to find the lowest-coverage areas and prioritize them.
+- Watch DTO differences: `Document` vs `DocumentResponse` use different field names (`createdDate` vs `created`); Spring AI `Media` needs a `Resource`, not a byte array.
+
+## Document Processing Pipeline
+
+### Capacity-Aware Queue Polling
+- `DocumentPollingIntegrationConfig` uses a fixed-capacity `QueueChannel` (25) for backpressure.
+- Poll with `take(queue.remainingCapacity())` and send non-blocking via `send(message, 0)`.
+- Lock documents with `IdLockRegistryService.tryLock`; always unlock when the queue is full or processing fails to avoid lock leaks.
+- Keep pipeline context (definition, name) in message headers throughout the flow.
+
+## PDF Processing (ICEpdf)
+- PDF-to-image uses ICEpdf (`org.icepdf.os:icepdf-core`) instead of PDFBox for better OCR quality.
+- ICEpdf baseline is 72 DPI: `RENDER_SCALE = TARGET_DPI / 72f` (target 300 DPI, antialiasing enabled).
+- Always `dispose()` ICEpdf `Document` in `finally`; handle `PDFSecurityException` for encrypted PDFs.
+- Run blocking rendering on `Schedulers.boundedElastic()`.
