@@ -10,6 +10,7 @@ The Paperless-AI Flow application is now **completely implemented** with all cor
 
 ### Developer Tooling
 - ✅ GitHub Copilot rules, `AGENTS.md` and memory bank in `.github/memory/` (since 2026-11-29)
+- ✅ Requested dependency and CI PRs merged; local, uncommitted Maven and container changes align Java 25 (2026-11-29)
 
 ### **COMPLETE END-TO-END DOCUMENT PROCESSING PIPELINE** ✅
 
@@ -78,7 +79,7 @@ The Paperless-AI Flow application is now **completely implemented** with all cor
 **Core Spring Boot Application:**
 - ✅ **PaperlessAiFlowApplication**: Main application class with configuration properties enabled
 - ✅ **Multi-Module Maven**: Clean separation between app and paperless-ngx-client modules
-- ✅ **Java 21**: Modern language features with var usage and reactive patterns
+- ✅ **Java 25**: Modern language features with var usage and reactive patterns
 - ✅ **Spring Boot 3.2+**: Latest framework with all dependencies configured
 - ✅ **Lombok Integration**: @Value/@Builder pattern following code guidelines
 
@@ -254,6 +255,6 @@ paperless-ai-flow/
 - **Comprehensive Testing**: WireMock integration tests, unit tests, reactive testing
 - **Production Ready**: Docker containerization, environment configuration, CI/CD
 - **Clean Architecture**: Multi-module design with proper separation of concerns
-- **Modern Stack**: Java 21, Spring Boot 3.2+, Project Reactor, Spring AI
+- **Modern Stack**: Java 25, Spring Boot 3.2+, Project Reactor, Spring AI
 
 **The Paperless-AI Pipeline is now fully functional and ready for production deployment.**

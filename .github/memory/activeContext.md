@@ -2,6 +2,11 @@
 
 ## Current Work Focus
 
+### Java 25 and Dependency Updates (2026-11-29)
+- Merged the 14 requested dependency, container and GitHub Actions PRs, resolving the conflict in PR #31.
+- Local uncommitted changes align Maven compiler settings, container build/runtime images, CI labels and documentation with Java 25.
+- The merged main branch still uses Java 21 for Maven and container images until the local Java 25 changes are committed and published.
+
 ### Recent Change: AI Tooling Consolidated on GitHub Copilot (2026-11-29)
 - AI agent rules now use GitHub Copilot (`.github/copilot-instructions.md`, `.github/instructions/`).
 - Memory bank moved from `memory-bank/` to `.github/memory/` (`projectBrief.md` renamed to `projectbrief.md`; learnings in `self-improvement/`).
@@ -118,7 +123,7 @@ The Paperless-AI Flow application is now **fully functional** with complete end-
 - **YAML Configuration** - declarative, user-friendly, version-controllable
 
 ### Design Preferences Established
-- **Java 21 features** - use modern language constructs (var, records consideration vs Lombok)
+- **Java 25 features** - use modern language constructs (var, records consideration vs Lombok)
 - **Lombok over Records** - as specified in code guidelines, use `@Builder` and `@Value`
 - **Reactive Programming** - use Project Reactor where beneficial, especially for I/O operations
 - **Spring Boot conventions** - follow Spring Boot auto-configuration patterns
@@ -221,7 +226,7 @@ paperless-ai-flow/
 ## Current Environment Context
 
 ### Project State
-- **Comprehensive Maven project** with Spring Boot 3.5.6, Java 21, all major dependencies configured
+- **Comprehensive Maven project** with Spring Boot 3.5.6, Java 25, all major dependencies configured
 - **Complete package structure** following established domain-driven patterns
 - **Production-ready configuration** with YAML-based pipeline definitions
 - **Full test suite** with integration testing, WireMock, and reactive stream testing

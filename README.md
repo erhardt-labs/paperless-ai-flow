@@ -2,7 +2,7 @@
 
 <div align="center">
 
-[![Java](https://img.shields.io/badge/Java-21-orange.svg)](https://openjdk.java.net/projects/jdk/21/)
+[![Java](https://img.shields.io/badge/Java-25-orange.svg)](https://openjdk.java.net/projects/jdk/25/)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2-brightgreen.svg)](https://spring.io/projects/spring-boot)
 [![Maven](https://img.shields.io/badge/Maven-4.0-blue.svg)](https://maven.apache.org/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
@@ -45,7 +45,7 @@
 
 ### Prerequisites
 
-- Java 21+
+- Java 25+
 - Paperless-ngx instance with API access
 - OpenAI API key (or compatible API endpoint)
 
@@ -241,7 +241,7 @@ paperless-ai-flow/
 
 ### Technology Stack
 
-- **Java 21**: Modern language features and performance
+- **Java 25**: Modern language features and performance
 - **Spring Boot 3.2**: Production-ready application framework
 - **Spring Integration**: Pipeline orchestration and message processing
 - **Spring AI**: Integration with OpenAI and other AI providers
@@ -275,7 +275,7 @@ Structured logging with correlation IDs for traceability:
 
 ### Build Requirements
 
-- Java 21+
+- Java 25+
 - Maven 3.9+
 
 ### Build Commands

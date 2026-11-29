@@ -3,7 +3,7 @@
 ## Core Technology Stack
 
 ### Language & Runtime
-- **Java 21+** with modern language features
+- **Java 25+** with modern language features
 - **JVM optimizations** for container environments
 - **GraalVM compatibility** consideration for native image builds (future enhancement)
 
@@ -16,7 +16,7 @@
 - **Project Reactor** (Mono/Flux) for reactive programming throughout the entire stack
 
 ### Multi-Module Architecture
-- **Parent POM** with shared dependency management and Java 21 configuration
+- **Parent POM** with shared dependency management and Java 25 configuration
 - **App Module (app/):** Main application with business logic, AI models, services, and Spring Integration
 - **Paperless Client Module (paperless-ngx-client/):** Dedicated external API client with complete reactive implementation
 - **Clear dependency boundaries:** App depends on paperless-ngx-client, ensuring proper separation of concerns
@@ -74,7 +74,7 @@
 ### Local Development Setup
 ```bash
 # Prerequisites
-- Java 21 (OpenJDK or Oracle)
+- Java 25 (Eclipse Temurin)
 - Maven 3.9+
 - Docker & Docker Compose
 - IDE with Spring Boot support (IntelliJ IDEA recommended)
@@ -98,7 +98,7 @@ mvn clean compile                     # Build with Lombok and configuration proc
 - **docker-compose.yml** - Local development environment with Paperless-ngx
 
 ### IDE Configuration
-- **Java 21** language level
+- **Java 25** language level
 - **Lombok plugin** for annotation processing
 - **Spring Boot plugin** for application support
 - **YAML schema validation** for configuration files
@@ -108,7 +108,7 @@ mvn clean compile                     # Build with Lombok and configuration proc
 ### Container Specifications
 ```dockerfile
 # Multi-stage build
-FROM eclipse-temurin:21-jre-alpine as runtime
+FROM eclipse-temurin:25-jre as runtime
 # Optimized for size and security
 # Non-root user execution
 # Health check endpoint
@@ -156,7 +156,7 @@ resources:
 ### Core Dependencies (Implemented)
 ```xml
 <properties>
-    <java.version>21</java.version>
+    <java.version>25</java.version>
     <spring-ai.version>1.0.2</spring-ai.version>
 </properties>
 
