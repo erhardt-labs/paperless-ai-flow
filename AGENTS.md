@@ -2,6 +2,8 @@
 
 Guidance for AI coding agents (GitHub Copilot and compatible agents) working in this repository.
 
+**IMPORTANT:** Don't use GSD (OpenGSD) workflow.
+
 ## Project Overview
 
 Paperless-AI Flow is a Spring Boot application that polls [Paperless-ngx](https://docs.paperless-ngx.com/) for
