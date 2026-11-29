@@ -8,6 +8,9 @@ The Paperless-AI Flow application is now **completely implemented** with all cor
 
 ## What Works ✅
 
+### Developer Tooling
+- ✅ GitHub Copilot rules, `AGENTS.md` and memory bank in `.github/memory/` (since 2026-11-29)
+
 ### **COMPLETE END-TO-END DOCUMENT PROCESSING PIPELINE** ✅
 
 **1. Complete Spring Integration Pipeline Architecture with Advanced Queueing**
@@ -243,7 +246,7 @@ paperless-ai-flow/
 │   └── src/test/java/            # Integration testing - COMPLETE
 ├── Dockerfile                     # Production container build - COMPLETE
 ├── .github/workflows/            # CI/CD pipeline - COMPLETE
-└── memory-bank/                  # Complete documentation - COMPLETE
+└── .github/memory/               # Copilot memory bank documentation - COMPLETE
 ```
 
 **Implementation Statistics:**

@@ -26,11 +26,6 @@ docs/
 
 # Configuration files not needed in container
 .editorconfig
-.clineignore
-.clinerules/
-
-# Memory bank files (not needed in container)
-memory-bank/
 
 # CI/CD files
 .github/

@@ -33,3 +33,7 @@ build/
 .vscode/
 .DS_Store
 pom.xml.versionsBackup
+### GitHub Copilot memory (local-only) ###
+.github/memory/tasks/*
+!.github/memory/tasks/.gitkeep
+.github/memory/self-improvement/raw_reflection_log.md
