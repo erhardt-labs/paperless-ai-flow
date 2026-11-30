@@ -5,6 +5,14 @@
   tag before testing the next release. Otherwise the next version can equal the
   copied POM version, leaving the mocked Maven update with nothing to commit.
 
+## GHCR Container Metadata
+- Add `org.opencontainers.image.source`, `org.opencontainers.image.description`,
+  and `org.opencontainers.image.licenses` as build labels. For multi-platform
+  images, mirror the OCI metadata as index annotations with Buildx
+  `imagetools create --annotation index:org.opencontainers.image.description=...`;
+  per-platform labels alone do not set metadata on the index. Determine the SPDX
+  license identifier from `LICENSE`, not a potentially stale README badge.
+
 ## Memory Bank Creation & Management
 
 ### Memory Bank Structure Pattern

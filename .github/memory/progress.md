@@ -10,6 +10,7 @@ The Paperless-AI Flow application is now **completely implemented** with all cor
 
 ### Developer Tooling
 - ✅ OpenAI-compatible provider startup validation and contextual OCR errors; startup requires a reachable, unpaginated `/models` catalog (2026-11-30)
+- ✅ GHCR container images and multi-platform indexes carry matching OCI title, description, source, license, vendor, revision, and version metadata (2026-11-30)
 - ✅ Native AMD64/ARM64 container builds, calendar-versioned release script and manual GitHub release workflow; hosted release verified successfully (2026-11-30)
 - ✅ Fixed release-script atomic-push test fixture, retagged `2026.11.1` to commit `65586cf`, and verified green main/release CI, multi-arch manifest, and published GitHub Release (2026-11-30)
 - ✅ Spring Boot 4.2 / Spring AI 2.1 dependency migration with Jackson 3 and OpenAI-compatible request regression tests (2026-11-29)

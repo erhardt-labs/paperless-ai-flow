@@ -17,6 +17,11 @@ on:
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: erhardt-labs/paperless-ai-flow
+  IMAGE_TITLE: Paperless AI flow
+  IMAGE_DESCRIPTION: Intelligent classification system for paperless
+  IMAGE_SOURCE: https://github.com/erhardt-labs/paperless-ai-flow
+  IMAGE_LICENSES: GPL-3.0-only
+  IMAGE_VENDOR: Erhardt Labs
 
 jobs:
   test:
@@ -94,9 +99,11 @@ jobs:
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           labels: |
-            org.opencontainers.image.title=Paperless AI flow
-            org.opencontainers.image.description=Intelligent classification system for paperless
-            org.opencontainers.image.vendor=Erhardt Labs
+            org.opencontainers.image.title=${{ env.IMAGE_TITLE }}
+            org.opencontainers.image.description=${{ env.IMAGE_DESCRIPTION }}
+            org.opencontainers.image.source=${{ env.IMAGE_SOURCE }}
+            org.opencontainers.image.licenses=${{ env.IMAGE_LICENSES }}
+            org.opencontainers.image.vendor=${{ env.IMAGE_VENDOR }}
             org.opencontainers.image.revision=${{ inputs.ref }}
             org.opencontainers.image.version=${{ inputs.mode == 'release' && inputs.version || 'main' }}
       - name: Build image
@@ -154,11 +161,14 @@ jobs:
         env:
           MODE: ${{ inputs.mode }}
           VERSION: ${{ inputs.version }}
+          REF: ${{ inputs.ref }}
         run: |
           image="$REGISTRY/$IMAGE_NAME"
           if [[ "$MODE" == release ]]; then
+            image_version="$VERSION"
             tags=(-t "$image:$VERSION" -t "$image:latest")
           elif [[ "$MODE" == main ]]; then
+            image_version=main
             tags=(-t "$image:main" -t "$image:latest-dev")
           else
             echo "Unsupported build mode: $MODE" >&2
@@ -175,7 +185,15 @@ jobs:
             [[ "$digest" =~ ^[a-f0-9]{64}$ ]] || { echo "Invalid digest" >&2; exit 1; }
             sources+=("$image@sha256:$digest")
           done
-          docker buildx imagetools create "${tags[@]}" "${sources[@]}"
+          docker buildx imagetools create \
+            --annotation "index:org.opencontainers.image.title=$IMAGE_TITLE" \
+            --annotation "index:org.opencontainers.image.description=$IMAGE_DESCRIPTION" \
+            --annotation "index:org.opencontainers.image.source=$IMAGE_SOURCE" \
+            --annotation "index:org.opencontainers.image.licenses=$IMAGE_LICENSES" \
+            --annotation "index:org.opencontainers.image.vendor=$IMAGE_VENDOR" \
+            --annotation "index:org.opencontainers.image.revision=$REF" \
+            --annotation "index:org.opencontainers.image.version=$image_version" \
+            "${tags[@]}" "${sources[@]}"
           if [[ "$MODE" == release ]]; then
             inspect_tag="$VERSION"
           else

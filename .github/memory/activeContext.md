@@ -10,6 +10,8 @@
 ### Native Container Builds and Releases (2026-11-30)
 - Container builds use separate native AMD64 and ARM64 GitHub runners and combine
   their digests into a verified GHCR multi-platform manifest.
+- GHCR image manifests and the multi-platform index share the complete OCI
+  metadata set, including source, GPL-3.0-only license, revision and version.
 - Main publishes `main` and `latest-dev`; numeric release tags publish their
   version and `latest`. Pull requests build without publishing.
 - `scripts/release.sh` requires a clean, synchronized main and atomically pushes
