@@ -16,6 +16,14 @@
   its versioned commit and tag. The GitHub Release workflow exposes a manual
   button and explicitly starts both build paths.
 
+### Release test fixture and hosted retag (2026-11-30)
+- The atomic-push failure test now seeds the current release tag before asserting
+  that a failed next release leaves remote refs unchanged; the POM already carries
+  the current release version.
+- Commit `65586cf` fixes the fixture. Tag `2026.11.1` was retargeted to it; main
+  CI and the tagged release completed successfully, including both architecture
+  builds, manifest publication, and GitHub Release verification.
+
 OCR and metadata extraction use independent global models under `paperless.defaults.models`.
 Each pipeline can override either stage under `models`; missing values inherit independently.
 Both stages default to the OpenAI API root; OpenRouter

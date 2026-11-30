@@ -1,5 +1,10 @@
 # Consolidated Learnings
 
+## Release Workflow Testing
+- When the release-script test copies the current POMs, seed the existing release
+  tag before testing the next release. Otherwise the next version can equal the
+  copied POM version, leaving the mocked Maven update with nothing to commit.
+
 ## Memory Bank Creation & Management
 
 ### Memory Bank Structure Pattern

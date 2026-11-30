@@ -137,14 +137,17 @@ for name in ("pom.xml", "app/pom.xml", "paperless-ngx-client/pom.xml"):
 
     def test_failed_atomic_push_leaves_remote_unchanged(self):
         remote_before = self.git("rev-parse", "HEAD")
+        self.git("tag", "2026.11.1")
+        self.git("push", "origin", "refs/tags/2026.11.1")
         self.write_executable(self.remote / "hooks/pre-receive", "#!/bin/sh\nexit 1\n")
         result = self.release(check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Release commit and tag remain local", result.stderr)
-        self.assertEqual(self.git("rev-parse", "2026.11.1"), self.git("rev-parse", "HEAD"))
+        self.assertEqual(self.git("rev-parse", "2026.11.2"), self.git("rev-parse", "HEAD"))
         refs = self.git("ls-remote", "--refs", "origin")
         self.assertIn(f"{remote_before}\trefs/heads/main", refs)
-        self.assertNotIn("refs/tags/2026.11.1", refs)
+        self.assertIn("refs/tags/2026.11.1", refs)
+        self.assertNotIn("refs/tags/2026.11.2", refs)
 
 
 if __name__ == "__main__":
