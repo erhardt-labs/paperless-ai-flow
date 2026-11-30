@@ -18,10 +18,10 @@ public class TagExtractionModel extends AbstractAiModel<TagsExtraction> {
   public TagExtractionModel(
     OpenAiChatModel openAiChatModel,
     ObjectMapper objectMapper,
-    @Value("${paif.parsing-model}") String parsingModel,
+    @Value("${paperless.defaults.models.extraction}") String extractionModel,
     TagService service
   ) {
-    super(openAiChatModel, objectMapper, parsingModel);
+    super(openAiChatModel, objectMapper, extractionModel);
 
     this.service = service;
   }

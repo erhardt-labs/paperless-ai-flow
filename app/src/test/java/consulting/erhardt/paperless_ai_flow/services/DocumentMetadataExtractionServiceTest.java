@@ -98,21 +98,22 @@ class DocumentMetadataExtractionServiceTest {
       .name("test-pipeline")
       .selector(selector)
       .extraction(extraction)
+      .models(PipelineConfiguration.ModelsConfiguration.builder().extraction("pipeline-extraction").build())
       .build();
 
     // Mock title extraction
-    when(titleModel.process(anyString(), isNull()))
+    when(titleModel.process(anyString(), isNull(), eq("pipeline-extraction")))
       .thenReturn(new TitleExtraction("Invoice Company X 2025-01-15"));
 
     // Mock created date extraction
-    when(createdDateModel.process(anyString(), isNull()))
+    when(createdDateModel.process(anyString(), isNull(), eq("pipeline-extraction")))
       .thenReturn(CreatedDateExtraction.builder()
         .createdDate(LocalDate.of(2025, 1, 15))
         .build());
 
     // Mock tags extraction
     var tagExtraction = TagsExtraction.builder().tagIds(List.of(1, 2)).build();
-    when(tagModel.process(anyString(), isNull())).thenReturn(tagExtraction);
+    when(tagModel.process(anyString(), isNull(), eq("pipeline-extraction"))).thenReturn(tagExtraction);
     when(tagService.getById(1)).thenReturn(Mono.just(
       Tag.builder().id(1).name("Invoice").slug("invoice").color("#FF0000").textColor("#FFFFFF").build()
     ));
@@ -122,7 +123,7 @@ class DocumentMetadataExtractionServiceTest {
 
     // Mock correspondent extraction
     var correspondentExtraction = CorrespondentExtraction.builder().correspondentId(5).build();
-    when(correspondentModel.process(anyString(), isNull())).thenReturn(correspondentExtraction);
+    when(correspondentModel.process(anyString(), isNull(), eq("pipeline-extraction"))).thenReturn(correspondentExtraction);
     when(correspondentService.getById(5)).thenReturn(Mono.just(
       Correspondent.builder().id(5).name("Company X").slug("company-x").build()
     ));
@@ -131,7 +132,7 @@ class DocumentMetadataExtractionServiceTest {
     var customFieldsExtraction = CustomFieldsExtraction.builder()
       .customFields(Map.of(1, "12345", 2, "1000.00"))
       .build();
-    when(customFieldModel.process(anyString(), isNull())).thenReturn(customFieldsExtraction);
+    when(customFieldModel.process(anyString(), isNull(), eq("pipeline-extraction"))).thenReturn(customFieldsExtraction);
     when(customFieldsService.getById(1)).thenReturn(Mono.just(
       CustomField.builder().id(1).name("Invoice Number").dataType("string").build()
     ));
@@ -177,7 +178,7 @@ class DocumentMetadataExtractionServiceTest {
       .extraction(extraction)
       .build();
 
-    when(titleModel.process(anyString(), isNull()))
+    when(titleModel.process(anyString(), isNull(), isNull()))
       .thenReturn(new TitleExtraction("Test Title"));
 
     // Act & Assert
@@ -220,8 +221,8 @@ class DocumentMetadataExtractionServiceTest {
       .build();
 
     // Return null results
-    when(titleModel.process(anyString(), isNull())).thenReturn(null);
-    when(createdDateModel.process(anyString(), isNull())).thenReturn(null);
+    when(titleModel.process(anyString(), isNull(), isNull())).thenReturn(null);
+    when(createdDateModel.process(anyString(), isNull(), isNull())).thenReturn(null);
 
     // Act & Assert
     StepVerifier.create(extractionService.extractMetadata(pipeline, document))
@@ -296,7 +297,7 @@ class DocumentMetadataExtractionServiceTest {
       .build();
 
     var tagExtraction = TagsExtraction.builder().tagIds(List.of(1, 999, 3)).build();
-    when(tagModel.process(anyString(), isNull())).thenReturn(tagExtraction);
+    when(tagModel.process(anyString(), isNull(), isNull())).thenReturn(tagExtraction);
     when(tagService.getById(1)).thenReturn(Mono.just(
       Tag.builder().id(1).name("Tag1").slug("tag1").color("#FF0000").textColor("#FFFFFF").build()
     ));
@@ -345,7 +346,7 @@ class DocumentMetadataExtractionServiceTest {
     var customFieldsExtraction = CustomFieldsExtraction.builder()
       .customFields(Map.of(1, "INV-12345", 2, "1000.00"))
       .build();
-    when(customFieldModel.process(anyString(), isNull())).thenReturn(customFieldsExtraction);
+    when(customFieldModel.process(anyString(), isNull(), isNull())).thenReturn(customFieldsExtraction);
     when(customFieldsService.getById(1)).thenReturn(Mono.just(
       CustomField.builder().id(1).name("Invoice Number").dataType("string").build()
     ));
@@ -393,7 +394,7 @@ class DocumentMetadataExtractionServiceTest {
       .extraction(extraction)
       .build();
 
-    when(titleModel.process(anyString(), eq("Custom title prompt")))
+    when(titleModel.process(anyString(), eq("Custom title prompt"), isNull()))
       .thenReturn(new TitleExtraction("Custom Title"));
 
     // Act & Assert
@@ -429,7 +430,7 @@ class DocumentMetadataExtractionServiceTest {
       .build();
 
     var emptyTagExtraction = TagsExtraction.builder().tagIds(List.of()).build();
-    when(tagModel.process(anyString(), isNull())).thenReturn(emptyTagExtraction);
+    when(tagModel.process(anyString(), isNull(), isNull())).thenReturn(emptyTagExtraction);
 
     // Act & Assert
     StepVerifier.create(extractionService.extractMetadata(pipeline, document))
@@ -466,7 +467,7 @@ class DocumentMetadataExtractionServiceTest {
       .extraction(extraction)
       .build();
 
-    when(correspondentModel.process(anyString(), isNull()))
+    when(correspondentModel.process(anyString(), isNull(), isNull()))
       .thenReturn(CorrespondentExtraction.builder().correspondentId(null).build());
 
     // Act & Assert
@@ -504,7 +505,7 @@ class DocumentMetadataExtractionServiceTest {
     var customFieldsExtraction = CustomFieldsExtraction.builder()
       .customFields(Map.of(1, "value1", 999, "value999", 3, "value3"))
       .build();
-    when(customFieldModel.process(anyString(), isNull())).thenReturn(customFieldsExtraction);
+    when(customFieldModel.process(anyString(), isNull(), isNull())).thenReturn(customFieldsExtraction);
     when(customFieldsService.getById(1)).thenReturn(Mono.just(
       CustomField.builder().id(1).name("Field1").dataType("string").build()
     ));

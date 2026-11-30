@@ -13,22 +13,23 @@ import org.springframework.ai.openai.OpenAiChatModel.ResponseFormat;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Objects;
 
 @Slf4j
 @RequiredArgsConstructor
 public abstract class AbstractAiModel<T> {
   protected final OpenAiChatModel openAiChatModel;
   protected final ObjectMapper objectMapper;
-  private final String parsingModel;
+  private final String defaultExtractionModel;
 
-  public T process(@NonNull String content, String systemPrompt) throws IOException {
+  public T process(@NonNull String content, String systemPrompt, String extractionModel) throws IOException {
     // prepare prompts
     var systemMessage = new SystemMessage((systemPrompt != null) ? systemPrompt : getDefaultSystemPrompt());
     var userPrompt = getUserPrompt(content);
     var userMessage = new UserMessage(userPrompt);
 
     // process prompt
-    var prompt = new Prompt(List.of(systemMessage, userMessage), getChatOptions());
+    var prompt = new Prompt(List.of(systemMessage, userMessage), getChatOptions(extractionModel));
     var response = openAiChatModel.call(prompt);
 
     return objectMapper.readValue(response.getResult().getOutput().getText(), getResponseClass());
@@ -50,9 +51,9 @@ public abstract class AbstractAiModel<T> {
     prompt.append("```\n");
   }
 
-  private OpenAiChatOptions getChatOptions() throws IOException {
+  private OpenAiChatOptions getChatOptions(String extractionModel) throws IOException {
     return OpenAiChatOptions.builder()
-      .model(parsingModel)
+      .model(Objects.requireNonNullElse(extractionModel, defaultExtractionModel))
       .responseFormat(ResponseFormat.builder()
         .type(ResponseFormat.Type.JSON_SCHEMA)
         .jsonSchema(getJsonSchema())

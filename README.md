@@ -81,14 +81,14 @@ spring:
       chat:
         base-url: ${PAIF_OPENAI_URL:https://api.openai.com/v1}
 
-paif:
-  ocr-model: ${PAIF_OCR_MODEL:gpt-6.1-terra}
-  parsing-model: ${PAIF_PARSING_MODEL:gpt-6-luna}
-
 paperless:
   api:
     base-url: ${PAIF_PAPERLESS_BASE_URL}
     token: ${PAIF_PAPERLESS_TOKEN}
+  defaults:
+    models:
+      ocr: ${PAIF_OCR_MODEL:gpt-6.1-terra}
+      extraction: ${PAIF_EXTRACTION_MODEL:gpt-6-luna}
   pipelines:
     - name: invoices_processing
       selector:
@@ -116,6 +116,10 @@ paperless:
 To keep using OpenRouter, set `PAIF_OPENAI_URL=https://openrouter.ai/api/v1`, supply an OpenRouter
 key, and select model IDs supported by OpenRouter for both stages. Use the full versioned API root,
 not the `/chat/completions` endpoint.
+
+Move `paif.ocr-model` and `paif.parsing-model` to `paperless.defaults.models.ocr` and
+`paperless.defaults.models.extraction`, rename `PAIF_PARSING_MODEL` to `PAIF_EXTRACTION_MODEL`,
+and move pipeline `ocr.model` to `models.ocr`. The old model keys are no longer supported.
 
 ## 📖 How It Works
 
@@ -163,8 +167,10 @@ paperless:
       polling:
         interval: 30s                   # How often to poll for documents
         enabled: true                   # Enable/disable this pipeline
+      models:
+        ocr: "gpt-6.2-sol"             # Optional: overrides the global OCR model
+        extraction: "gpt-6.2-terra"    # Optional: overrides the global extraction model
       ocr:
-        model: "gpt-6.1-terra"         # Optional: overrides the global OCR model for this pipeline
         prompt: "custom prompt..."      # Optional: Custom OCR prompt
       extraction:                       # Configure which AI extractions to perform
         title: true
@@ -180,6 +186,8 @@ paperless:
       removeInboxTags: false           # Remove inbox-style tags after processing
 ```
 
+Each omitted pipeline model independently inherits its corresponding global default.
+
 ### Environment Variables
 
 | Variable | Description | Required |
@@ -189,7 +197,7 @@ paperless:
 | `PAIF_OPENAI_API_KEY` | API key for the selected AI provider | Yes |
 | `PAIF_OPENAI_URL` | API root for both AI stages (default: `https://api.openai.com/v1`) | No |
 | `PAIF_OCR_MODEL` | Default image-to-text model (`gpt-6.1-terra`) | No |
-| `PAIF_PARSING_MODEL` | Model for all five metadata extractors (`gpt-6-luna`) | No |
+| `PAIF_EXTRACTION_MODEL` | Default model for all five metadata extractors (`gpt-6-luna`) | No |
 
 ### Advanced Configuration
 

@@ -19,10 +19,10 @@ public class CorrespondentExtractionModel extends AbstractAiModel<CorrespondentE
   public CorrespondentExtractionModel(
     OpenAiChatModel openAiChatModel,
     ObjectMapper objectMapper,
-    @Value("${paif.parsing-model}") String parsingModel,
+    @Value("${paperless.defaults.models.extraction}") String extractionModel,
     CorrespondentService correspondentService
   ) {
-    super(openAiChatModel, objectMapper, parsingModel);
+    super(openAiChatModel, objectMapper, extractionModel);
 
     this.service = correspondentService;
   }

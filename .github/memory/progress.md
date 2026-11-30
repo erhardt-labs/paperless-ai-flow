@@ -50,14 +50,14 @@ The Paperless-AI Flow application is now **completely implemented** with all cor
 - ✅ **PdfOcrService**: PDF-to-image conversion using ICEpdf with reactive processing (upgraded from PDFBox)
 - ✅ **OcrClient Interface**: Provider abstraction with OpenAI GPT-4V implementation
 - ✅ **OcrExtractionModel**: Spring AI integration for text extraction from images
-- ✅ **Configurable Models**: OCR defaults to `gpt-6.1-terra` with per-pipeline overrides; all metadata extractors default to `gpt-6-luna`.
+- ✅ **Configurable Models**: OCR and metadata extraction default to `gpt-6.1-terra` and `gpt-6-luna`; either can be overridden per pipeline.
 - ✅ **Error Handling**: Graceful degradation when OCR processing fails
 - ✅ **Image Quality**: ICEpdf provides superior rendering quality with 300 DPI output and antialiasing
 
 **5. Complete Configuration Framework**
 - ✅ **PipelineConfiguration**: Full @ConfigurationProperties with Spring Boot integration
 - ✅ **YAML-Based Configuration**: Complete pipeline definitions with nested configuration
-- ✅ **Environment Integration**: `PAIF_PAPERLESS_BASE_URL`, `PAIF_PAPERLESS_TOKEN`, `PAIF_OPENAI_API_KEY`, `PAIF_OPENAI_URL`, `PAIF_OCR_MODEL`, and `PAIF_PARSING_MODEL`
+- ✅ **Environment Integration**: `PAIF_PAPERLESS_BASE_URL`, `PAIF_PAPERLESS_TOKEN`, `PAIF_OPENAI_API_KEY`, `PAIF_OPENAI_URL`, `PAIF_OCR_MODEL`, and `PAIF_EXTRACTION_MODEL`
 - ✅ **Pipeline Definitions**: Selector, polling, OCR, extraction, and patch configurations
 - ✅ **Working Example**: "rechnungen_de" pipeline configuration in application.yml
 - ✅ **Type Safety**: Lombok @Value/@Builder pattern for immutable configuration objects

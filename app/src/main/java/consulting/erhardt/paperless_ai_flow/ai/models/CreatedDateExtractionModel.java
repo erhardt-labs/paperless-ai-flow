@@ -15,9 +15,9 @@ public class CreatedDateExtractionModel extends AbstractAiModel<CreatedDateExtra
   public CreatedDateExtractionModel(
     OpenAiChatModel openAiChatModel,
     ObjectMapper objectMapper,
-    @Value("${paif.parsing-model}") String parsingModel
+    @Value("${paperless.defaults.models.extraction}") String extractionModel
   ) {
-    super(openAiChatModel, objectMapper, parsingModel);
+    super(openAiChatModel, objectMapper, extractionModel);
   }
 
   @Override

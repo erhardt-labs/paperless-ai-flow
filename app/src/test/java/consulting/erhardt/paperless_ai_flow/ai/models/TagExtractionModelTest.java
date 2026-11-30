@@ -36,7 +36,7 @@ class TagExtractionModelTest {
     tagExtractionModel = new TagExtractionModel(
       openAiChatModel,
       objectMapper,
-      "test-parsing",
+      "test-extraction",
       tagService
     );
   }

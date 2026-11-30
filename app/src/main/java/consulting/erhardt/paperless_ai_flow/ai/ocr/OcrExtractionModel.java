@@ -32,14 +32,14 @@ public class OcrExtractionModel implements OcrClient {
   private final OpenAiChatModel openAiChatModel;
   private final String defaultModel;
 
-  public OcrExtractionModel(OpenAiChatModel openAiChatModel, @Value("${paif.ocr-model}") String defaultModel) {
+  public OcrExtractionModel(OpenAiChatModel openAiChatModel, @Value("${paperless.defaults.models.ocr}") String defaultModel) {
     this.openAiChatModel = openAiChatModel;
     this.defaultModel = defaultModel;
   }
 
   public Mono<String> extractText(PipelineConfiguration.PipelineDefinition pipelineDefinition, Media media) {
     return Mono.fromCallable(() -> {
-      var model = Objects.requireNonNullElse(pipelineDefinition.getOcr().getModel(), defaultModel);
+      var model = Objects.requireNonNullElse(pipelineDefinition.getModels().getOcr(), defaultModel);
       var prompt = Objects.requireNonNullElse(
         pipelineDefinition.getOcr().getPrompt(),
         FileUtils.readFileFromResources("prompts/ocr.txt")

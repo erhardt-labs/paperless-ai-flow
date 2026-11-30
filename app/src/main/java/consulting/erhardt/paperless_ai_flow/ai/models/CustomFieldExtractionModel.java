@@ -18,10 +18,10 @@ public class CustomFieldExtractionModel extends AbstractAiModel<CustomFieldsExtr
   public CustomFieldExtractionModel(
     OpenAiChatModel openAiChatModel,
     ObjectMapper objectMapper,
-    @Value("${paif.parsing-model}") String parsingModel,
+    @Value("${paperless.defaults.models.extraction}") String extractionModel,
     CustomFieldsService service
   ) {
-    super(openAiChatModel, objectMapper, parsingModel);
+    super(openAiChatModel, objectMapper, extractionModel);
 
     this.service = service;
   }

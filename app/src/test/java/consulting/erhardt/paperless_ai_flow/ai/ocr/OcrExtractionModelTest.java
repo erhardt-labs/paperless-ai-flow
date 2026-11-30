@@ -46,7 +46,7 @@ class OcrExtractionModelTest {
         // Then
         assertThat(pipelineDefinition).isNotNull();
         assertThat(pipelineDefinition.getOcr()).isNotNull();
-        assertThat(pipelineDefinition.getOcr().getModel()).isEqualTo(model);
+        assertThat(pipelineDefinition.getModels().getOcr()).isEqualTo(model);
         assertThat(pipelineDefinition.getOcr().getPrompt()).isEqualTo(customPrompt);
     }
 
@@ -61,7 +61,7 @@ class OcrExtractionModelTest {
         // Then
         assertThat(pipelineDefinition).isNotNull();
         assertThat(pipelineDefinition.getOcr()).isNotNull();
-        assertThat(pipelineDefinition.getOcr().getModel()).isEqualTo(model);
+        assertThat(pipelineDefinition.getModels().getOcr()).isEqualTo(model);
         assertThat(pipelineDefinition.getOcr().getPrompt()).isNull();
     }
 
@@ -136,7 +136,6 @@ class OcrExtractionModelTest {
 
     private PipelineConfiguration.PipelineDefinition createPipelineDefinition(String model, String prompt) {
         var ocr = PipelineConfiguration.OcrConfiguration.builder()
-                .model(model)
                 .prompt(prompt)
                 .build();
 
@@ -147,6 +146,7 @@ class OcrExtractionModelTest {
                 .name("test-pipeline")
                 .selector(selector)
                 .ocr(ocr)
+                .models(PipelineConfiguration.ModelsConfiguration.builder().ocr(model).build())
                 .build();
     }
 

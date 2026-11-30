@@ -16,6 +16,8 @@ public class PipelineConfiguration {
   @NonNull
   ApiConfiguration api;
 
+  DefaultsConfiguration defaults;
+
   @NonNull
   @Builder.Default
   List<PipelineDefinition> pipelines = List.of();
@@ -32,12 +34,29 @@ public class PipelineConfiguration {
 
   @Value
   @Builder
+  public static class DefaultsConfiguration {
+    ModelsConfiguration models;
+  }
+
+  @Value
+  @Builder
+  public static class ModelsConfiguration {
+    String ocr;
+    String extraction;
+  }
+
+  @Value
+  @Builder
   public static class PipelineDefinition {
     @NonNull
     String name;
 
     @NonNull
     SelectorConfiguration selector;
+
+    @NonNull
+    @Builder.Default
+    ModelsConfiguration models = ModelsConfiguration.builder().build();
 
     @NonNull
     @Builder.Default
@@ -63,6 +82,7 @@ public class PipelineConfiguration {
     public PipelineDefinition(
       @NonNull String name,
       @NonNull SelectorConfiguration selector,
+      ModelsConfiguration models,
       PollingConfiguration polling,
       OcrConfiguration ocr,
       ExtractionConfiguration extraction,
@@ -71,6 +91,7 @@ public class PipelineConfiguration {
     ) {
       this.name = name;
       this.selector = selector;
+      this.models = (models != null) ? models : ModelsConfiguration.builder().build();
       this.polling = (polling != null) ? polling : PollingConfiguration.builder()
         .interval(Duration.ofSeconds(60))
         .enabled(true)
@@ -104,8 +125,6 @@ public class PipelineConfiguration {
   @Value
   @Builder
   public static class OcrConfiguration {
-    String model;
-
     String prompt;
   }
 

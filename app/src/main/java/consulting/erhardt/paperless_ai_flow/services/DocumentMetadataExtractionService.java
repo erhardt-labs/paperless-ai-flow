@@ -50,20 +50,21 @@ public class DocumentMetadataExtractionService {
     @NonNull Document document
   ) {
     var extraction = pipeline.getExtraction();
+    var model = pipeline.getModels().getExtraction();
     var content = document.getContent();
     log.info("Starting parallel metadata extraction for document content (length: {})", content.length());
 
     // Run AI extractions in parallel when enabled
     var titleMono = extraction.getTitle() ?
-      extractTitle(content, extraction) : Mono.just(Optional.empty());
+      extractTitle(content, extraction, model) : Mono.just(Optional.empty());
     var createdDateMono = extraction.getCreatedDate() ?
-      extractCreatedDate(content, extraction) : Mono.just(Optional.empty());
+      extractCreatedDate(content, extraction, model) : Mono.just(Optional.empty());
     var tagsMono = extraction.getTags() ?
-      extractTags(content, extraction) : Mono.just(Optional.empty());
+      extractTags(content, extraction, model) : Mono.just(Optional.empty());
     var correspondentMono = extraction.getCorrespondent() ?
-      extractCorrespondent(content, extraction) : Mono.just(Optional.empty());
+      extractCorrespondent(content, extraction, model) : Mono.just(Optional.empty());
     var customFieldsMono = extraction.getCustomFields() ?
-      extractCustomFields(content, extraction) : Mono.just(Optional.empty());
+      extractCustomFields(content, extraction, model) : Mono.just(Optional.empty());
 
     return Mono.zip(titleMono, createdDateMono, tagsMono, correspondentMono, customFieldsMono)
       .map(results -> {
@@ -104,9 +105,9 @@ public class DocumentMetadataExtractionService {
       });
   }
 
-  private Mono<Optional<LocalDate>> extractCreatedDate(@NonNull String content, @NonNull PipelineConfiguration.ExtractionConfiguration extraction) {
+  private Mono<Optional<LocalDate>> extractCreatedDate(@NonNull String content, @NonNull PipelineConfiguration.ExtractionConfiguration extraction, String model) {
     return Mono.fromCallable(() -> {
-        var result = createdDateExtractionModel.process(content, extraction.getCreatedDatePrompt());
+        var result = createdDateExtractionModel.process(content, extraction.getCreatedDatePrompt(), model);
         return Optional.ofNullable(result)
           .map(CreatedDateExtraction::getCreatedDate);
       })
@@ -120,9 +121,9 @@ public class DocumentMetadataExtractionService {
       .switchIfEmpty(Mono.just(Optional.empty()));
   }
 
-  private Mono<Optional<String>> extractTitle(@NonNull String content, @NonNull PipelineConfiguration.ExtractionConfiguration extraction) {
+  private Mono<Optional<String>> extractTitle(@NonNull String content, @NonNull PipelineConfiguration.ExtractionConfiguration extraction, String model) {
     return Mono.fromCallable(() -> {
-        var result = titleModel.process(content, extraction.getTitlePrompt());
+        var result = titleModel.process(content, extraction.getTitlePrompt(), model);
         return Optional.ofNullable(result)
           .map(TitleExtraction::getTitle);
       })
@@ -136,8 +137,8 @@ public class DocumentMetadataExtractionService {
       .switchIfEmpty(Mono.just(Optional.empty()));
   }
 
-  private Mono<Optional<List<Tag>>> extractTags(@NonNull String content, @NonNull PipelineConfiguration.ExtractionConfiguration extraction) {
-    return Mono.fromCallable(() -> Optional.ofNullable(tagModel.process(content, extraction.getTagsPrompt())))
+  private Mono<Optional<List<Tag>>> extractTags(@NonNull String content, @NonNull PipelineConfiguration.ExtractionConfiguration extraction, String model) {
+    return Mono.fromCallable(() -> Optional.ofNullable(tagModel.process(content, extraction.getTagsPrompt(), model)))
       .subscribeOn(Schedulers.boundedElastic())
       .doOnSubscribe(s -> log.debug("Starting tags extraction"))
       .flatMap(optDto -> optDto
@@ -165,8 +166,8 @@ public class DocumentMetadataExtractionService {
       .switchIfEmpty(Mono.just(Optional.empty()));
   }
 
-  private Mono<Optional<Correspondent>> extractCorrespondent(@NonNull String content, @NonNull PipelineConfiguration.ExtractionConfiguration extraction) {
-    return Mono.fromCallable(() -> Optional.ofNullable(correspondentModel.process(content, extraction.getCorrespondentPrompt())))
+  private Mono<Optional<Correspondent>> extractCorrespondent(@NonNull String content, @NonNull PipelineConfiguration.ExtractionConfiguration extraction, String model) {
+    return Mono.fromCallable(() -> Optional.ofNullable(correspondentModel.process(content, extraction.getCorrespondentPrompt(), model)))
       .subscribeOn(Schedulers.boundedElastic())
       .flatMap(opt -> opt
         .map(dto -> correspondentService.getById(dto.getCorrespondentId())
@@ -187,8 +188,8 @@ public class DocumentMetadataExtractionService {
       .switchIfEmpty(Mono.just(Optional.empty()));
   }
 
-  private Mono<Optional<List<CustomField>>> extractCustomFields(@NonNull String content, @NonNull PipelineConfiguration.ExtractionConfiguration extraction) {
-    return Mono.fromCallable(() -> Optional.ofNullable(customFieldModel.process(content, extraction.getCustomFieldsPrompt()))) // may be null
+  private Mono<Optional<List<CustomField>>> extractCustomFields(@NonNull String content, @NonNull PipelineConfiguration.ExtractionConfiguration extraction, String model) {
+    return Mono.fromCallable(() -> Optional.ofNullable(customFieldModel.process(content, extraction.getCustomFieldsPrompt(), model))) // may be null
       .subscribeOn(Schedulers.boundedElastic())
       .doOnSubscribe(s -> log.debug("Starting custom fields extraction"))
       .flatMap(optDto -> optDto

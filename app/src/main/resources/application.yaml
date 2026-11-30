@@ -9,14 +9,14 @@ spring:
       chat:
         base-url: ${PAIF_OPENAI_URL:https://api.openai.com/v1}
 
-paif:
-  ocr-model: ${PAIF_OCR_MODEL:gpt-6.1-terra}
-  parsing-model: ${PAIF_PARSING_MODEL:gpt-6-luna}
-
 paperless:
   api:
     base-url: ${PAIF_PAPERLESS_BASE_URL}
     token: ${PAIF_PAPERLESS_TOKEN}
+  defaults:
+    models:
+      ocr: ${PAIF_OCR_MODEL:gpt-6.1-terra}
+      extraction: ${PAIF_EXTRACTION_MODEL:gpt-6-luna}
   pipelines: []
 
 logging:

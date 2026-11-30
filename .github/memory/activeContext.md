@@ -2,8 +2,9 @@
 
 ## Current Work Focus
 
-OCR and metadata parsing now use independent global models (`paif.ocr-model` and `paif.parsing-model`).
-Explicit pipeline OCR models take precedence. Both stages default to the OpenAI API root; OpenRouter
+OCR and metadata extraction use independent global models under `paperless.defaults.models`.
+Each pipeline can override either stage under `models`; missing values inherit independently.
+Both stages default to the OpenAI API root; OpenRouter
 deployments must configure their full API root, provider key and supported models. All documented
 application environment variables use the `PAIF_` prefix.
 
@@ -84,7 +85,7 @@ The Paperless-AI Flow application is now **fully functional** with complete end-
    - ✅ PdfOcrService with PDFBox integration for PDF-to-image conversion
    - ✅ OcrClient interface with OpenAI GPT-4V integration (mock implementation ready)
    - ✅ OcrExtractionModel using Spring AI for text extraction from images
-   - ✅ Configurable OCR models per pipeline (global default `gpt-6.1-terra`)
+   - ✅ Configurable OCR and extraction models per pipeline (global OCR default `gpt-6.1-terra`)
 
 5. **✅ Configuration Framework**
    - ✅ YAML-based pipeline definitions with @ConfigurationProperties

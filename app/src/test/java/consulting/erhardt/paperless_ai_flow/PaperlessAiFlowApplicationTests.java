@@ -4,6 +4,8 @@ import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import consulting.erhardt.paperless_ai_flow.ai.models.TitleExtractionModel;
 import consulting.erhardt.paperless_ai_flow.ai.ocr.OcrExtractionModel;
 import consulting.erhardt.paperless_ai_flow.configs.PipelineConfiguration;
+import consulting.erhardt.paperless_ai_flow.paperless_ngx.client.dtos.Document;
+import consulting.erhardt.paperless_ai_flow.services.DocumentMetadataExtractionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -14,6 +16,8 @@ import org.springframework.core.io.ByteArrayResource;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.util.MimeTypeUtils;
+import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
@@ -30,8 +34,24 @@ import static org.assertj.core.api.Assertions.assertThat;
     "paperless.pipelines[0].selector.required-tags[0]=inbox",
     "paperless.pipelines[0].polling.interval=PT10S",
     "paperless.pipelines[0].polling.enabled=false",
-    "PAIF_PARSING_MODEL=test/parsing",
-    "paif.ocr-model=test/ocr",
+    "paperless.pipelines[0].models.extraction=test/pipeline-extraction",
+    "paperless.pipelines[0].extraction.title=true",
+    "paperless.pipelines[0].extraction.created-date=false",
+    "paperless.pipelines[0].extraction.tags=false",
+    "paperless.pipelines[0].extraction.correspondent=false",
+    "paperless.pipelines[0].extraction.custom-fields=false",
+    "paperless.pipelines[1].name=ocr-override",
+    "paperless.pipelines[1].selector.required-tags[0]=inbox",
+    "paperless.pipelines[1].polling.interval=PT10S",
+    "paperless.pipelines[1].polling.enabled=false",
+    "paperless.pipelines[1].models.ocr=test/pipeline-ocr",
+    "paperless.pipelines[1].extraction.title=true",
+    "paperless.pipelines[1].extraction.created-date=false",
+    "paperless.pipelines[1].extraction.tags=false",
+    "paperless.pipelines[1].extraction.correspondent=false",
+    "paperless.pipelines[1].extraction.custom-fields=false",
+    "PAIF_EXTRACTION_MODEL=test/extraction",
+    "paperless.defaults.models.ocr=test/ocr",
     "paperless.pipelines[0].ocr.prompt=Extract text from this document"
   }
 )
@@ -53,6 +73,12 @@ class PaperlessAiFlowApplicationTests {
   @Autowired
   OcrExtractionModel ocrModel;
 
+  @Autowired
+  PipelineConfiguration pipelineConfiguration;
+
+  @Autowired
+  DocumentMetadataExtractionService metadataService;
+
   @BeforeEach
   void resetOpenAi() {
     OPENAI.resetAll();
@@ -66,12 +92,60 @@ class PaperlessAiFlowApplicationTests {
   void titleExtractionSendsStructuredOutputSchema() throws Exception {
     stubChatCompletion("{\\\"title\\\":\\\"Invoice\\\"}");
 
-    assertThat(titleModel.process("Invoice contents", null).getTitle()).isEqualTo("Invoice");
+    assertThat(titleModel.process("Invoice contents", null, null).getTitle()).isEqualTo("Invoice");
 
     OPENAI.verify(postRequestedFor(urlEqualTo("/api/v1/chat/completions"))
       .withRequestBody(matchingJsonPath("$.response_format.type", equalTo("json_schema")))
       .withRequestBody(matchingJsonPath("$.response_format.json_schema.schema.properties.title.type", equalTo("string")))
-      .withRequestBody(matchingJsonPath("$.model", equalTo("test/parsing"))));
+      .withRequestBody(matchingJsonPath("$.model", equalTo("test/extraction"))));
+  }
+
+  @Test
+  void concurrentExtractionRequestsUseTheirOwnModels() {
+    stubChatCompletion("{\\\"title\\\":\\\"Invoice\\\"}");
+    var first = Mono.fromCallable(() -> titleModel.process("First", null, "custom/first"))
+      .subscribeOn(Schedulers.boundedElastic());
+    var second = Mono.fromCallable(() -> titleModel.process("Second", null, "custom/second"))
+      .subscribeOn(Schedulers.boundedElastic());
+    assertThat(Mono.zip(first, second).block()).isNotNull();
+
+    OPENAI.verify(postRequestedFor(urlEqualTo("/api/v1/chat/completions"))
+      .withRequestBody(matchingJsonPath("$.model", equalTo("custom/first"))));
+    OPENAI.verify(postRequestedFor(urlEqualTo("/api/v1/chat/completions"))
+      .withRequestBody(matchingJsonPath("$.model", equalTo("custom/second"))));
+  }
+
+  @Test
+  void boundPipelineOverrideReachesMetadataRequest() {
+    stubChatCompletion("{\\\"title\\\":\\\"Invoice\\\"}");
+    var pipeline = pipelineConfiguration.getPipelines().getFirst();
+    var document = Document.builder().id(1).content("Invoice contents").build();
+
+    assertThat(metadataService.extractMetadata(pipeline, document).block().getTitle()).isEqualTo("Invoice");
+    OPENAI.verify(postRequestedFor(urlEqualTo("/api/v1/chat/completions"))
+      .withRequestBody(matchingJsonPath("$.model", equalTo("test/pipeline-extraction"))));
+  }
+
+  @Test
+  void boundPipelineWithoutOcrOverrideUsesGlobalModel() {
+    stubChatCompletion("Extracted text");
+    var pipeline = pipelineConfiguration.getPipelines().getFirst();
+    var media = new Media(MimeTypeUtils.IMAGE_JPEG, new ByteArrayResource(new byte[]{1, 2, 3}));
+
+    assertThat(ocrModel.extractText(pipeline, media).block()).isEqualTo("Extracted text");
+    OPENAI.verify(postRequestedFor(urlEqualTo("/api/v1/chat/completions"))
+      .withRequestBody(matchingJsonPath("$.model", equalTo("test/ocr"))));
+  }
+
+  @Test
+  void boundPipelineWithoutExtractionOverrideUsesGlobalModel() {
+    stubChatCompletion("{\\\"title\\\":\\\"Invoice\\\"}");
+    var pipeline = pipelineConfiguration.getPipelines().get(1);
+    var document = Document.builder().id(1).content("Invoice contents").build();
+
+    assertThat(metadataService.extractMetadata(pipeline, document).block().getTitle()).isEqualTo("Invoice");
+    OPENAI.verify(postRequestedFor(urlEqualTo("/api/v1/chat/completions"))
+      .withRequestBody(matchingJsonPath("$.model", equalTo("test/extraction"))));
   }
 
   @Test
@@ -88,6 +162,17 @@ class PaperlessAiFlowApplicationTests {
     OPENAI.verify(postRequestedFor(urlEqualTo("/api/v1/chat/completions"))
       .withRequestBody(matchingJsonPath("$.model", equalTo("test/ocr")))
       .withRequestBody(matchingJsonPath("$.messages[0].content[?(@.type == 'image_url')]")));
+  }
+
+  @Test
+  void ocrUsesPipelineOverride() {
+    stubChatCompletion("Extracted text");
+    var pipeline = pipelineConfiguration.getPipelines().get(1);
+    var media = new Media(MimeTypeUtils.IMAGE_JPEG, new ByteArrayResource(new byte[]{1, 2, 3}));
+
+    assertThat(ocrModel.extractText(pipeline, media).block()).isEqualTo("Extracted text");
+    OPENAI.verify(postRequestedFor(urlEqualTo("/api/v1/chat/completions"))
+      .withRequestBody(matchingJsonPath("$.model", equalTo("test/pipeline-ocr"))));
   }
 
   private void stubChatCompletion(String content) {

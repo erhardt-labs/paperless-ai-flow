@@ -37,7 +37,7 @@ class CustomFieldExtractionModelTest {
     customFieldExtractionModel = new CustomFieldExtractionModel(
       openAiChatModel,
       objectMapper,
-      "test-parsing",
+      "test-extraction",
       customFieldsService
     );
   }
