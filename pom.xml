@@ -5,7 +5,7 @@
 
   <groupId>consulting.erhardt.paperless-ai-flow</groupId>
   <artifactId>parent</artifactId>
-  <version>0.0.1-beta</version>
+  <version>2026.11.1</version>
   <name>paperless-ai-flow</name>
   <description>AI workflow for paperless</description>
   <packaging>pom</packaging>

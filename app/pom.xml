@@ -6,7 +6,7 @@
   <parent>
     <groupId>consulting.erhardt.paperless-ai-flow</groupId>
     <artifactId>parent</artifactId>
-    <version>0.0.1-beta</version>
+    <version>2026.11.1</version>
   </parent>
 
   <artifactId>app</artifactId>
@@ -21,7 +21,7 @@
     <dependency>
       <groupId>consulting.erhardt.paperless-ai-flow</groupId>
       <artifactId>paperless-ngx-client</artifactId>
-      <version>0.0.1-beta</version>
+      <version>2026.11.1</version>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
