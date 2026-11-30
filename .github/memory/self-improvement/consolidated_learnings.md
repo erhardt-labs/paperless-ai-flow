@@ -149,6 +149,7 @@
 - `OpenAiChatModel` requires `OpenAiChatOptions` for model-specific options; generic `ChatOptions` can fail at runtime.
 - The configured OpenAI base URL is the API root. Include `/v1` for OpenRouter (`https://openrouter.ai/api/v1`) and verify request paths with WireMock.
 - Resolve effective chat connection settings with `OpenAiAutoConfigurationUtil.resolveCommonProperties`; chat-level URL and key override common connection details.
+- Spring AI 2.1's OpenAI SDK model page reports no next page unconditionally, and its transport builder lacks redirect controls; catalog validation must preserve these safeguards separately.
 - Model catalog membership does not establish vision or structured-output capability.
 - Configure Lombok `lombok.jacksonized.jacksonVersion += 3` so generated builders work with Jackson 3.
 

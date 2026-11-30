@@ -139,9 +139,11 @@ At startup the application sends an authenticated `GET /models` to the configure
 checks every global model and pipeline model override, including disabled pipelines. The provider
 must expose an OpenAI-compatible model catalog and be reachable at startup. Startup fails on a
 timeout, an authentication error, an invalid or paginated response, or a missing model; check the reported
-model and its configuration. For OpenRouter, `https://openrouter.ai/api` is not a valid API root:
-use `https://openrouter.ai/api/v1`. A catalog entry does not guarantee image input or structured
-output support; choose models that support the processing stages in which they are used.
+model and its configuration. Expected validation failures are reported without a stack trace.
+The validator uses Spring AI's effective chat connection settings. The same checks apply to every
+provider; no provider-specific API root is enforced. A successful
+catalog request does not verify chat completions, and a catalog entry does not guarantee image input
+or structured output support; choose models that support the processing stages in which they are used.
 
 Move `paif.ocr-model` and `paif.parsing-model` to `paperless.defaults.models.ocr` and
 `paperless.defaults.models.extraction`, rename `PAIF_PARSING_MODEL` to `PAIF_EXTRACTION_MODEL`,
