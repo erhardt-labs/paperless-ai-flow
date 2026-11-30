@@ -4,6 +4,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,8 +35,20 @@ class ReleaseScriptTest(unittest.TestCase):
         shutil.copy(ROOT / "scripts/release.sh", self.repo / "scripts/release.sh")
         for module in ("app", "paperless-ngx-client"):
             (self.repo / module).mkdir()
-        for path in ("pom.xml", "app/pom.xml", "paperless-ngx-client/pom.xml"):
+        pom_paths = ("pom.xml", "app/pom.xml", "paperless-ngx-client/pom.xml")
+        for path in pom_paths:
             shutil.copy(ROOT / path, self.repo / path)
+        current_version = ET.parse(self.repo / "pom.xml").getroot().findtext(
+            "{http://maven.apache.org/POM/4.0.0}version"
+        )
+        for path in pom_paths:
+            pom = self.repo / path
+            pom.write_text(
+                pom.read_text().replace(
+                    f"<version>{current_version}</version>",
+                    "<version>0.0.0-SNAPSHOT</version>",
+                )
+            )
         self.write_executable(
             self.repo / "mvnw",
             """#!/usr/bin/env python3
