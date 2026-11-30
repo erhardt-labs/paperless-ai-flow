@@ -147,6 +147,7 @@
 ## AI Processing & Spring AI Integration
 
 ### Spring AI 2 OpenAI-compatible Requests
+- `OpenAiHttpClientBuilderCustomizer` can register an OkHttp interceptor on the SDK-backed client; OpenRouter completion errors may appear in HTTP 200 JSON responses.
 - `OpenAiChatModel` requires `OpenAiChatOptions` for model-specific options; generic `ChatOptions` can fail at runtime.
 - The configured OpenAI base URL is the API root. Include `/v1` for OpenRouter (`https://openrouter.ai/api/v1`) and verify request paths with WireMock.
 - Resolve effective chat connection settings with `OpenAiAutoConfigurationUtil.resolveCommonProperties`; chat-level URL and key override common connection details.

@@ -145,6 +145,10 @@ provider; no provider-specific API root is enforced. A successful
 catalog request does not verify chat completions, and a catalog entry does not guarantee image input
 or structured output support; choose models that support the processing stages in which they are used.
 
+Failed AI completion logs include the HTTP status and the provider's error, if available.
+Provider errors are logged without filtering and may contain document data or credentials;
+protect access to logs accordingly. OpenRouter can also report errors in an HTTP 200 response.
+
 Move `paif.ocr-model` and `paif.parsing-model` to `paperless.defaults.models.ocr` and
 `paperless.defaults.models.extraction`, rename `PAIF_PARSING_MODEL` to `PAIF_EXTRACTION_MODEL`,
 and move pipeline `ocr.model` to `models.ocr`. The old model keys are no longer supported.

@@ -2,6 +2,10 @@
 
 ## Current Work Focus
 
+### AI provider error logging (2026-11-30)
+- OpenAI-compatible completion errors are logged without filtering, including error objects in HTTP 200 responses. Provider errors can contain sensitive data; restrict log access.
+- OCR and metadata processing retain their existing error handling and retry behavior.
+
 ### OpenAI provider startup validation (2026-11-30)
 - Startup validates the authenticated `/models` catalog and all global and pipeline model IDs before polling.
 - Expected validation failures produce concise Spring Boot diagnostics without stack traces; unexpected startup failures retain their traces.

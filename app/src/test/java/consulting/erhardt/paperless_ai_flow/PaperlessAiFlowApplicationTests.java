@@ -9,9 +9,12 @@ import consulting.erhardt.paperless_ai_flow.services.DocumentMetadataExtractionS
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.ai.content.Media;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -22,13 +25,16 @@ import reactor.core.scheduler.Schedulers;
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+@ExtendWith(OutputCaptureExtension.class)
 @SpringBootTest(
   classes = PaperlessAiFlowApplication.class,
   properties = {
     "paperless.api.base-url=http://localhost:8000",
     "paperless.api.token=test-token",
     "spring.ai.openai.api-key=test-key",
+    "spring.ai.openai.max-retries=0",
     "spring.integration.poller.default.fixed-delay=1000",
     "paperless.pipelines[0].name=test-pipeline",
     "paperless.pipelines[0].selector.required-tags[0]=inbox",
@@ -178,6 +184,91 @@ class PaperlessAiFlowApplicationTests {
     assertThat(ocrModel.extractText(pipeline, media).block()).isEqualTo("Extracted text");
     OPENAI.verify(postRequestedFor(urlEqualTo("/api/v1/chat/completions"))
       .withRequestBody(matchingJsonPath("$.model", equalTo("test/pipeline-ocr"))));
+  }
+
+  @Test
+  void logsProviderDetailsForHttp400(CapturedOutput output) {
+    OPENAI.stubFor(post(urlEqualTo("/api/v1/chat/completions"))
+      .willReturn(aResponse().withStatus(400).withHeader("Content-Type", "application/json")
+        .withBody("""
+          {"error":{"code":400,"message":"Unsupported parameter: image_url"}}
+          """)));
+    var pipeline = pipelineConfiguration.getPipelines().getFirst();
+    var media = new Media(MimeTypeUtils.IMAGE_JPEG, new ByteArrayResource(new byte[]{1, 2, 3}));
+
+    assertThatThrownBy(() -> ocrModel.extractText(pipeline, media).block())
+      .isInstanceOf(com.openai.errors.OpenAIServiceException.class);
+    assertThat(output).contains("HTTP 400", "\"code\":400", "Unsupported parameter: image_url");
+  }
+
+  @Test
+  void logsProviderErrorInHttp200ForMetadata(CapturedOutput output) {
+    OPENAI.stubFor(post(urlEqualTo("/api/v1/chat/completions"))
+      .willReturn(okJson("""
+        {"error":{"code":503,"message":"No endpoints found for image input"}}
+        """)));
+
+    assertThatThrownBy(() -> titleModel.process("Invoice contents", null, null)).isInstanceOf(RuntimeException.class);
+    assertThat(output).contains("HTTP 200", "\"code\":503", "No endpoints found for image input");
+  }
+
+  @Test
+  void logsChoiceErrorWithoutChangingSuccessfulCompletion(CapturedOutput output) throws Exception {
+    OPENAI.stubFor(post(urlEqualTo("/api/v1/chat/completions"))
+      .willReturn(okJson("""
+        {"id":"chatcmpl-test","object":"chat.completion","created":0,"model":"test-model",
+         "choices":[{"index":0,"message":{"role":"assistant","content":"{\\"title\\":\\"Invoice\\"}"},
+         "finish_reason":"stop","error":{"code":502,"message":"rate limit exceeded"}}]}
+        """)));
+
+    assertThat(titleModel.process("Invoice contents", null, null).getTitle()).isEqualTo("Invoice");
+    assertThat(output).contains("HTTP 200", "\"code\":502", "rate limit exceeded");
+  }
+
+  @Test
+  void logsUnfilteredProviderMessagesAndMetadata(CapturedOutput output) {
+    OPENAI.stubFor(post(urlEqualTo("/api/v1/chat/completions"))
+      .willReturn(aResponse().withStatus(403).withHeader("Content-Type", "application/json")
+        .withBody("""
+          {"error":{"code":403,"message":"Provider rejected request: custom diagnostic","metadata":{"provider_name":"example-provider"}}}
+          """)));
+
+    assertThatThrownBy(() -> titleModel.process("Invoice contents", null, null))
+      .isInstanceOf(com.openai.errors.OpenAIServiceException.class);
+    assertThat(output).contains("HTTP 403", "Provider rejected request: custom diagnostic", "example-provider");
+  }
+
+  @Test
+  void reportsMissingErrorDetails(CapturedOutput output) {
+    OPENAI.stubFor(post(urlEqualTo("/api/v1/chat/completions"))
+      .willReturn(aResponse().withStatus(400).withBody("not-json")));
+
+    assertThatThrownBy(() -> titleModel.process("Invoice contents", null, null))
+      .isInstanceOf(com.openai.errors.OpenAIServiceException.class);
+    assertThat(output).contains("HTTP 400", "not-json");
+  }
+
+  @Test
+  void reportsLargeProviderErrors(CapturedOutput output) {
+    OPENAI.stubFor(post(urlEqualTo("/api/v1/chat/completions"))
+      .willReturn(aResponse().withStatus(400).withHeader("Content-Type", "application/json")
+        .withBody("{\"error\":{\"message\":\"" + "diagnostic-value".repeat(5000) + "\"}}")));
+
+    assertThatThrownBy(() -> titleModel.process("Invoice contents", null, null))
+      .isInstanceOf(com.openai.errors.OpenAIServiceException.class);
+    assertThat(output).contains("diagnostic-value".repeat(5000));
+  }
+
+  @Test
+  void metadataProviderFailureKeepsExistingTitle(CapturedOutput output) {
+    OPENAI.stubFor(post(urlEqualTo("/api/v1/chat/completions"))
+      .willReturn(aResponse().withStatus(400).withHeader("Content-Type", "application/json")
+        .withBody("{\"error\":{\"code\":400,\"message\":\"model not found\"}}")));
+    var pipeline = pipelineConfiguration.getPipelines().getFirst();
+    var document = Document.builder().id(1).title("Existing title").content("Invoice contents").build();
+
+    assertThat(metadataService.extractMetadata(pipeline, document).block().getTitle()).isEqualTo("Existing title");
+    assertThat(output).contains("HTTP 400", "model not found");
   }
 
   private void stubChatCompletion(String content) {

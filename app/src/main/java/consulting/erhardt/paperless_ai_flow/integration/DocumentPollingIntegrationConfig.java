@@ -147,8 +147,8 @@ public class DocumentPollingIntegrationConfig {
       var pipeline = getPipelineDefinition(message);
       var model = Optional.ofNullable(pipeline.getModels().getOcr())
         .orElse(pipelineConfig.getDefaults().getModels().getOcr());
-      log.error("OCR failed for document {} in pipeline '{}' using model '{}': provider returned HTTP {}. " +
-          "Check the API base URL, model ID, and provider access.", document.getId(), pipelineName, model, e.statusCode());
+      log.error("OCR failed for document {} in pipeline '{}' using model '{}': provider returned HTTP {}.",
+        document.getId(), pipelineName, model, e.statusCode());
     } catch (Exception e) {
       log.error("Error processing OCR for document {} from pipeline '{}': {}", document.getId(), pipelineName, e.getMessage(), e);
     }
