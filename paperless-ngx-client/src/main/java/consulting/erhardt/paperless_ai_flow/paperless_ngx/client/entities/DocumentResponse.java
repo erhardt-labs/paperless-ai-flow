@@ -48,6 +48,6 @@ public class DocumentResponse {
     Integer id;
 
     @JsonProperty("value")
-    String value;
+    Object value;
   }
 }

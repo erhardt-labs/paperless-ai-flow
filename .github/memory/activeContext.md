@@ -2,6 +2,11 @@
 
 ## Current Work Focus
 
+### Paperless custom-field PATCH compatibility (2026-11-30)
+- Boolean extraction strings are sent as JSON booleans; document links are sent as arrays of IDs, and select options are supplied to the extraction prompt.
+- Invalid boolean or document-link values stop the save. Paperless HTTP failures report safe context without the response body.
+- The reported HTTP 500 is consistent with the previously string-encoded boolean, but the Paperless server traceback and version were unavailable.
+
 ### Configurable OCR rendering budget (2026-11-30)
 - Before rendering each page, compute `ceil(width / 32) * ceil(height / 32)` using ICEpdf's actual size calculation.
 - `paperless.defaults.dpi` defaults to 300, `paperless.defaults.minimum_dpi` to 150, and `paperless.api.ocr.patches_max` to 30000.

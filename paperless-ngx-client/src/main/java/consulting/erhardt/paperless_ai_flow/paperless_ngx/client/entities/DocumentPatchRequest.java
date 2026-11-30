@@ -37,7 +37,7 @@ public class DocumentPatchRequest {
 
   @JsonProperty("custom_fields")
   @JsonSerialize(using = MapAsArraySerializer.class)
-  Map<Integer, String> customFields;
+  Map<Integer, ?> customFields;
 
   @NonNull
   @JsonProperty("remove_inbox_tags")

@@ -22,6 +22,7 @@ import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 
 import java.util.List;
 import java.util.Optional;
@@ -240,8 +241,14 @@ public class DocumentPollingIntegrationConfig {
       documentService.patch(document, pipeline.isRemoveInboxTags()).block();
 
       log.info("Document '{}' from pipeline '{}' has been saved.", document.getId(), pipelineName);
+    } catch (WebClientResponseException e) {
+      var customFields = Optional.ofNullable(document.getCustomFields()).orElseGet(List::of).stream()
+        .map(field -> field.getId() + " (" + field.getDataType() + ")")
+        .toList();
+      log.error("Failed to save document {} from pipeline '{}': Paperless returned HTTP {}; custom field IDs and types: {}",
+        document.getId(), pipelineName, e.getStatusCode().value(), customFields);
     } catch (Exception e) {
-      log.error("Error processing field patches for document {} from pipeline '{}': {}", document.getId(), pipelineName, e.getMessage(), e);
+      log.error("Error saving document {} from pipeline '{}': {}", document.getId(), pipelineName, e.getMessage(), e);
     }
 
     unlockDocument(message);

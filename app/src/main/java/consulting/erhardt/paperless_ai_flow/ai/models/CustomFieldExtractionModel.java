@@ -58,8 +58,11 @@ public class CustomFieldExtractionModel extends AbstractAiModel<CustomFieldsExtr
             .append(customField.getName())
             .append("\"")
             .append(", Type: ")
-            .append(customField.getDataType())
-            .append("\n");
+            .append(customField.getDataType());
+          if ("select".equals(customField.getDataType()) && customField.getExtraData() != null) {
+            prompt.append(", Options: ").append(customField.getExtraData().get("select_options"));
+          }
+          prompt.append("\n");
         }
         prompt.append("\n");
 

@@ -4,7 +4,7 @@ Input:
 1. A list of custom fields. Each field has:
    - id: integer
    - name: string
-   - type: one of [text, date, monetary, number, boolean, url]
+   - type: one of [string, longtext, date, monetary, integer, float, boolean, url, select, documentlink]
 2. A document (free text).
 
 Task:
@@ -42,6 +42,20 @@ If type == "url":
   - Must be a valid full URL with protocol
   - Must start with http://, https://, or ftp://
   - Otherwise skip
+
+If type == "boolean":
+  - Return "true" or "false".
+
+If type == "integer" or "float":
+  - Return a decimal number as a string, without units or separators.
+
+If type == "select":
+  - Return the ID of an explicitly matching available option, not its label.
+  - Skip if no option matches.
+
+If type == "documentlink":
+  - Return a JSON array of known document IDs encoded as a string, for example "[12,34]".
+  - Never invent document IDs; skip if they are not explicitly known.
 
 Output:
 Return a JSON object with structure:

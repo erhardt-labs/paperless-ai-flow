@@ -16,6 +16,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mapstruct.factory.Mappers;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.TestPropertySource;
@@ -342,6 +343,76 @@ class DocumentServiceWireMockTest {
       .expectNextMatches(updatedDoc ->
         updatedDoc.getId().equals(documentId) &&
           "Minimal Document".equals(updatedDoc.getTitle()))
+      .verifyComplete();
+  }
+
+  @Test
+  void patch_sendsTypedBooleansWithOtherCustomFields() {
+    documentService = new DocumentService(apiClient, Mappers.getMapper(DocumentMapper.class),
+      correspondentService, customFieldsService, tagService);
+    var document = Document.builder().id(1865).customFields(List.of(
+      CustomField.builder().id(1).dataType("monetary").value("EUR3.23").build(),
+      CustomField.builder().id(2).dataType("boolean").value("true").build(),
+      CustomField.builder().id(3).dataType("float").value("8.1").build(),
+      CustomField.builder().id(4).dataType("boolean").value("false").build(),
+      CustomField.builder().id(5).dataType("float").value("0").build()
+    )).build();
+
+    wireMockExtension.stubFor(patch(urlEqualTo("/api/documents/1865/"))
+      .withRequestBody(equalToJson("""
+        {"remove_inbox_tags": false, "custom_fields": [
+          {"field": 1, "value": "EUR3.23"},
+          {"field": 2, "value": true},
+          {"field": 3, "value": "8.1"},
+          {"field": 4, "value": false},
+          {"field": 5, "value": "0"}
+        ]}
+        """, true, false))
+      .willReturn(aResponse().withStatus(200).withHeader("Content-Type", "application/json")
+        .withBody("{\"id\":1865,\"tags\":[],\"custom_fields\":[]}")));
+
+    StepVerifier.create(documentService.patch(document, false))
+      .expectNextMatches(result -> result.getId() == 1865)
+      .verifyComplete();
+    wireMockExtension.verify(1, patchRequestedFor(urlEqualTo("/api/documents/1865/")));
+  }
+
+  @Test
+  void patch_preservesVatExemptFieldWithoutAddingRate() {
+    documentService = new DocumentService(apiClient, Mappers.getMapper(DocumentMapper.class),
+      correspondentService, customFieldsService, tagService);
+    var document = Document.builder().id(1866).customFields(List.of(
+      CustomField.builder().id(2).dataType("boolean").value("false").build()
+    )).build();
+    wireMockExtension.stubFor(patch(urlEqualTo("/api/documents/1866/"))
+      .withRequestBody(equalToJson("""
+        {"remove_inbox_tags": false, "custom_fields": [{"field": 2, "value": false}]}
+        """))
+      .willReturn(aResponse().withStatus(200).withHeader("Content-Type", "application/json")
+        .withBody("{\"id\":1866,\"tags\":[],\"custom_fields\":[]}")));
+
+    StepVerifier.create(documentService.patch(document, false))
+      .expectNextMatches(result -> result.getId() == 1866)
+      .verifyComplete();
+    wireMockExtension.verify(1, patchRequestedFor(urlEqualTo("/api/documents/1866/")));
+  }
+
+  @Test
+  void patch_sendsDocumentLinksAsArrayAndReadsResponse() {
+    documentService = new DocumentService(apiClient, Mappers.getMapper(DocumentMapper.class),
+      correspondentService, customFieldsService, tagService);
+    var field = CustomField.builder().id(6).dataType("documentlink").value("[12,34]").build();
+    var document = Document.builder().id(1867).customFields(List.of(field)).build();
+    when(customFieldsService.getById(6)).thenReturn(Mono.just(field));
+    wireMockExtension.stubFor(patch(urlEqualTo("/api/documents/1867/"))
+      .withRequestBody(equalToJson("""
+        {"remove_inbox_tags": false, "custom_fields": [{"field": 6, "value": [12,34]}]}
+        """))
+      .willReturn(aResponse().withStatus(200).withHeader("Content-Type", "application/json")
+        .withBody("{\"id\":1867,\"tags\":[],\"custom_fields\":[{\"field\":6,\"value\":[12,34]}]}")));
+
+    StepVerifier.create(documentService.patch(document, false))
+      .expectNextMatches(result -> result.getId() == 1867)
       .verifyComplete();
   }
 

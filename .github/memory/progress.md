@@ -9,6 +9,7 @@ The Paperless-AI Flow application is now **completely implemented** with all cor
 ## What Works ✅
 
 ### Developer Tooling
+- ✅ Map boolean and document-link custom fields to Paperless JSON types; include select options in the extraction prompt and improve save error diagnostics (2026-11-30)
 - ✅ Configurable OCR DPI/minimum DPI and per-page patch budget; preflight resolution selection, explicit minimum-DPI errors and focused regression coverage (2026-11-30)
 - ✅ Log OpenAI-compatible completion error responses, including OpenRouter HTTP 200 error objects, without filtering (2026-11-30)
 - ✅ Provider-neutral OpenAI startup validation with concise expected-failure diagnostics and contextual OCR errors; startup requires a reachable, unpaginated `/models` catalog (2026-11-30)

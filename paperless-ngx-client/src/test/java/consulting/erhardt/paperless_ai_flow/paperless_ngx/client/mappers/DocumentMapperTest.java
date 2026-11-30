@@ -7,6 +7,7 @@ import consulting.erhardt.paperless_ai_flow.paperless_ngx.client.dtos.Document;
 import consulting.erhardt.paperless_ai_flow.paperless_ngx.client.dtos.Tag;
 import lombok.NonNull;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -185,6 +186,68 @@ class DocumentMapperTest extends AbstractDocumentPatchRequestTest {
       assertEquals("Test Value", cf0.get("value").asText());
     } else {
       assertFalse(node.has("custom_fields"));
+    }
+  }
+
+  @Test
+  void toPatchRequest_serializesBooleanFieldsWithoutChangingOtherTypes() {
+    var document = Document.builder().id(1).customFields(List.of(
+      CustomField.builder().id(1).dataType("boolean").value("true").build(),
+      CustomField.builder().id(2).dataType("boolean").value("False").build(),
+      CustomField.builder().id(3).dataType("monetary").value("EUR3.23").build(),
+      CustomField.builder().id(4).dataType("float").value("8.1").build()
+    )).build();
+
+    var node = toJson(documentMapper.toPatchRequest(document));
+    assertSchemaValid(node);
+    var fields = node.get("custom_fields");
+    var valuesById = new HashMap<Integer, tools.jackson.databind.JsonNode>();
+    fields.forEach(field -> valuesById.put(field.get("field").asInt(), field.get("value")));
+    assertTrue(valuesById.get(1).isBoolean());
+    assertTrue(valuesById.get(1).asBoolean());
+    assertTrue(valuesById.get(2).isBoolean());
+    assertFalse(valuesById.get(2).asBoolean());
+    assertTrue(valuesById.get(3).isString());
+    assertEquals("EUR3.23", valuesById.get(3).asText());
+    assertTrue(valuesById.get(4).isString());
+    assertEquals("8.1", valuesById.get(4).asText());
+  }
+
+  @Test
+  void toPatchRequest_rejectsInvalidBooleanWithoutExposingValue() {
+    var document = Document.builder().id(1).customFields(List.of(
+      CustomField.builder().id(42).dataType("boolean").value("private-invalid-value").build()
+    )).build();
+
+    var exception = assertThrows(IllegalArgumentException.class, () -> documentMapper.toPatchRequest(document));
+    assertTrue(exception.getMessage().contains("42"));
+    assertFalse(exception.getMessage().contains("private-invalid-value"));
+  }
+
+  @Test
+  void toPatchRequest_convertsDocumentLinksAndKeepsSelectId() {
+    var document = Document.builder().id(1).customFields(List.of(
+      CustomField.builder().id(6).dataType("documentlink").value("[12, 34]").build(),
+      CustomField.builder().id(7).dataType("select").value("choice-id").build()
+    )).build();
+    var node = toJson(documentMapper.toPatchRequest(document));
+    assertSchemaValid(node);
+    var valuesById = new HashMap<Integer, tools.jackson.databind.JsonNode>();
+    node.get("custom_fields").forEach(field -> valuesById.put(field.get("field").asInt(), field.get("value")));
+    assertTrue(valuesById.get(6).isArray());
+    assertEquals(12, valuesById.get(6).get(0).asInt());
+    assertEquals(34, valuesById.get(6).get(1).asInt());
+    assertEquals("choice-id", valuesById.get(7).asText());
+  }
+
+  @Test
+  void toPatchRequest_rejectsInvalidDocumentLinks() {
+    for (var value : List.of("12,34", "[0]", "[1,\"2\"]", "[2147483648]")) {
+      var document = Document.builder().id(1).customFields(List.of(
+        CustomField.builder().id(6).dataType("documentlink").value(value).build()
+      )).build();
+      var exception = assertThrows(IllegalArgumentException.class, () -> documentMapper.toPatchRequest(document));
+      assertTrue(exception.getMessage().contains("field ID 6"));
     }
   }
 

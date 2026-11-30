@@ -224,6 +224,15 @@ paperless:
 
 Each omitted pipeline model independently inherits its corresponding global default.
 
+Boolean custom fields accept `true` or `false` (case-insensitive) from extraction
+or patch configuration and are sent to Paperless as JSON booleans. Invalid
+boolean values fail the document save rather than being silently converted.
+Document-link values use a JSON array of document IDs encoded as a string in
+the extraction response and are sent to Paperless as an array. Select values
+must use a configured option ID; available options are included in the prompt.
+Paperless HTTP save errors are logged with the document, pipeline, status and
+custom-field IDs and types; response bodies are not included.
+
 ### OCR Resolution and Patch Budget
 
 Each PDF page is rendered at `paperless.defaults.dpi` (default: `300`) unless

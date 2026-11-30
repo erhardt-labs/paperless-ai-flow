@@ -70,6 +70,11 @@
 
 ## API Integration & External Dependencies
 
+### Paperless Custom Field Values
+- Keep LLM custom-field output as strings, but serialize boolean values as JSON booleans and document links as JSON arrays of document IDs for Paperless; reject invalid inputs before sending.
+- Select fields require option IDs, not labels. Include their available options in the extraction prompt.
+- A Paperless 500 may have several causes; server-side traceback and version are needed to confirm a diagnosis.
+
 ### API Documentation Integration Pattern
 **Approach:** Create dedicated reference files for critical external APIs that directly impact implementation decisions.
 
@@ -389,7 +394,7 @@ public class PatchOps {
 public class DocumentPatchRequest {
   @JsonProperty("custom_fields")
   @JsonSerialize(using = MapAsArraySerializer.class)
-  Map<Integer, String> customFields;
+  Map<Integer, ?> customFields;
   
   @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
   LocalDate created;
@@ -417,26 +422,12 @@ public class DocumentPatchRequest {
 **Core Principle:** When external APIs require specific JSON formats that don't match Java object models, implement custom Jackson serializers.
 
 **MapAsArraySerializer Example:**
-```java
-public class MapAsArraySerializer extends JsonSerializer<Map<Integer, String>> {
-  @Override
-  public void serialize(Map<Integer, String> value, JsonGenerator gen, 
-                       SerializerProvider serializers) throws IOException {
-    gen.writeStartArray();
-    for (var entry : value.entrySet()) {
-      gen.writeStartObject();
-      gen.writeNumberField("field", entry.getKey());
-      gen.writeStringField("value", entry.getValue());
-      gen.writeEndObject();
-    }
-    gen.writeEndArray();
-  }
-}
-```
+The serializer writes `{field, value}` entries with typed values, including
+booleans and document-ID arrays, instead of treating every value as a string.
 
 **Implementation Guidelines:**
 - **Understand target format:** Analyze external API documentation to determine exact JSON structure required
-- **Implement JsonSerializer<T>:** Create custom serializer for specific type transformations
+- **Implement ValueSerializer<T>:** Create a Jackson 3 serializer for specific type transformations
 - **Use @JsonSerialize annotation:** Apply serializer to specific fields needing custom handling
 - **Test thoroughly:** Validate both serialization output and API compatibility
 

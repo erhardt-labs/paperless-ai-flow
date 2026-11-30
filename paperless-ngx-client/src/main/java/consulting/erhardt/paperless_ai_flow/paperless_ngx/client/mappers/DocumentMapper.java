@@ -14,6 +14,7 @@ import org.mapstruct.Named;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Arrays;
 import java.util.stream.Collectors;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.SPRING)
@@ -50,7 +51,7 @@ public interface DocumentMapper {
   }
 
   @Named("mapCustomFields")
-  default Map<Integer, String> mapCustomFields(List<CustomField> customFields) {
+  default Map<Integer, ?> mapCustomFields(List<CustomField> customFields) {
     if (customFields == null) {
       return null;
     }
@@ -59,9 +60,42 @@ public interface DocumentMapper {
       .filter(cf -> cf.getValue() != null)
       .collect(Collectors.toMap(
         CustomField::getId,
-        CustomField::getValue,
+        this::mapCustomFieldValue,
         (a, b) -> a
       ));
+  }
+
+  default Object mapCustomFieldValue(CustomField field) {
+    if ("documentlink".equals(field.getDataType())) {
+      var value = field.getValue();
+      if (!value.matches("\\[\\s*(?:[1-9][0-9]*(?:\\s*,\\s*[1-9][0-9]*)*)?\\s*\\]")) {
+        throw new IllegalArgumentException("Invalid document link value for custom field ID " + field.getId());
+      }
+      var ids = value.substring(1, value.length() - 1).trim();
+      if (ids.isEmpty()) {
+        return List.of();
+      }
+      try {
+        return Arrays.stream(ids.split(","))
+          .map(String::trim)
+          .map(Integer::valueOf)
+          .toList();
+      } catch (NumberFormatException e) {
+        throw new IllegalArgumentException("Invalid document link value for custom field ID " + field.getId());
+      }
+    }
+
+    if (!"boolean".equals(field.getDataType())) {
+      return field.getValue();
+    }
+
+    if ("true".equalsIgnoreCase(field.getValue())) {
+      return true;
+    }
+    if ("false".equalsIgnoreCase(field.getValue())) {
+      return false;
+    }
+    throw new IllegalArgumentException("Invalid boolean value for custom field ID " + field.getId());
   }
 
   @Named("mapTagIds")

@@ -406,7 +406,7 @@ public class DocumentPatchRequest {
 
   @JsonProperty("custom_fields")
   @JsonSerialize(using = MapAsArraySerializer.class)
-  Map<Integer, String> customFields;
+  Map<Integer, ?> customFields;
 
   @NonNull
   @JsonProperty("remove_inbox_tags")
@@ -416,26 +416,12 @@ public class DocumentPatchRequest {
 ```
 
 **Custom Serialization Pattern:**
-```java
-public class MapAsArraySerializer extends JsonSerializer<Map<Integer, String>> {
-  @Override
-  public void serialize(Map<Integer, String> value, JsonGenerator gen, 
-                       SerializerProvider serializers) throws IOException {
-    gen.writeStartArray();
-    for (var entry : value.entrySet()) {
-      gen.writeStartObject();
-      gen.writeNumberField("field", entry.getKey());
-      gen.writeStringField("value", entry.getValue());
-      gen.writeEndObject();
-    }
-    gen.writeEndArray();
-  }
-}
-```
+`MapAsArraySerializer` writes each ID and value as a `{field, value}` object,
+using JSON booleans for boolean fields and arrays for document links.
 
 **Key Features:**
 - **@JsonInclude(NON_NULL):** Only serialize non-null fields for partial updates
-- **Custom serialization:** MapAsArraySerializer converts Map<Integer, String> to Paperless-ngx expected format
+- **Custom serialization:** MapAsArraySerializer converts field IDs and typed values to the Paperless-ngx array format; booleans and document links use JSON booleans and ID arrays.
 - **Date formatting:** @JsonFormat ensures LocalDate serialized as "yyyy-MM-dd" string
 - **Builder defaults:** @Builder.Default provides sensible defaults like removeInboxTags = false
 - **Immutable design:** @Value with @Builder for thread-safe, predictable document patch requests

@@ -113,6 +113,8 @@
             { "type": ["string", "null"] },
             { "type": ["integer", "null"] },
             { "type": ["number", "null"], "format": "double" },
+            { "type": "boolean" },
+            { "type": "array", "items": { "type": "integer" } },
             {
               "type": ["object", "null"],
               "additionalProperties": {}

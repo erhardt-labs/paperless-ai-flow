@@ -5,6 +5,7 @@ import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import consulting.erhardt.paperless_ai_flow.configs.PipelineConfiguration;
 import consulting.erhardt.paperless_ai_flow.configs.OpenAiStartupValidator;
 import consulting.erhardt.paperless_ai_flow.paperless_ngx.client.dtos.Document;
+import consulting.erhardt.paperless_ai_flow.paperless_ngx.client.dtos.CustomField;
 import consulting.erhardt.paperless_ai_flow.paperless_ngx.client.entities.DocumentResponse;
 import consulting.erhardt.paperless_ai_flow.paperless_ngx.client.entities.PagedResponse;
 import consulting.erhardt.paperless_ai_flow.paperless_ngx.client.entities.TagResponse;
@@ -346,12 +347,13 @@ class DocumentPollingIntegrationConfigTest {
   }
 
   @Test
-  void handleFinishedDocument_shouldUnlockOnSaveFailure() throws Exception {
+  void handleFinishedDocument_shouldUnlockOnSaveFailure(CapturedOutput output) throws Exception {
     var pipeline = pipelineConfiguration.getPipelines().getFirst();
     var documentId = 700;
     var document = Document.builder()
       .id(documentId)
       .title("Save error")
+      .customFields(List.of(CustomField.builder().id(2).dataType("boolean").value("true").build()))
       .build();
 
     documentLockRegistry.tryLock(documentId);
@@ -361,7 +363,7 @@ class DocumentPollingIntegrationConfigTest {
       .willReturn(aResponse()
         .withStatus(500)
         .withHeader("Content-Type", "application/json")
-        .withBody("{\"error\":\"Internal server error\"}")));
+        .withBody("{\"error\":\"private-server-response\"}")));
 
     Message<Document> message = MessageBuilder.withPayload(document)
       .setHeader("pipeline", pipeline)
@@ -373,9 +375,30 @@ class DocumentPollingIntegrationConfigTest {
 
     // Verify document was unlocked despite save failure
     assertThat(documentLockRegistry.isLocked(documentId)).isFalse();
+    assertThat(output).contains("document 700", "pipeline 'test-pipeline'", "HTTP 500", "2 (boolean)");
+    assertThat(output).doesNotContain("private-server-response");
 
     // Verify the patch was attempted
     WIRE_MOCK.verify(1, patchRequestedFor(urlPathEqualTo("/api/documents/" + documentId + "/")));
+  }
+
+  @Test
+  void handleFinishedDocument_rejectsInvalidBooleanAndUnlocks(CapturedOutput output) {
+    var pipeline = pipelineConfiguration.getPipelines().getFirst();
+    var document = Document.builder().id(701).customFields(List.of(
+      CustomField.builder().id(2).dataType("boolean").value("private-invalid-value").build()
+    )).build();
+    documentLockRegistry.tryLock(701);
+    var message = MessageBuilder.withPayload(document)
+      .setHeader("pipeline", pipeline)
+      .setHeader("pipelineName", pipeline.getName())
+      .build();
+
+    pollingIntegrationConfig.handleFinishedDocument(message);
+
+    assertThat(documentLockRegistry.isLocked(701)).isFalse();
+    assertThat(output).contains("Invalid boolean value for custom field ID 2");
+    WIRE_MOCK.verify(0, patchRequestedFor(urlPathEqualTo("/api/documents/701/")));
   }
 
   private void stubTagPages() throws Exception {

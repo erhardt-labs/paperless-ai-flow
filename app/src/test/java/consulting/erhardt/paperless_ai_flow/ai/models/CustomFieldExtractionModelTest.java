@@ -14,6 +14,8 @@ import reactor.core.publisher.Mono;
 
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
@@ -143,6 +145,18 @@ class CustomFieldExtractionModelTest {
     // Then
     assertThat(result).isNotNull();
     assertThat(result).contains("- ID: 1, Name: \"Tax & Legal Amount (EUR)\", Type: monetary");
+  }
+
+  @Test
+  void getUserPrompt_includesSelectOptions() {
+    var field = CustomField.builder().id(4).name("Status").dataType("select")
+      .extraData(Map.of("select_options", List.of(Map.of("id", "open-id", "label", "Open"))))
+      .build();
+    when(customFieldsService.getAll()).thenReturn(Mono.just(List.of(field)));
+
+    var prompt = customFieldExtractionModel.getUserPrompt("Document");
+
+    assertThat(prompt).contains("Type: select, Options:", "open-id", "Open");
   }
 
   @Test
