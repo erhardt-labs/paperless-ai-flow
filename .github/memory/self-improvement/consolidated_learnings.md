@@ -1,9 +1,10 @@
 # Consolidated Learnings
 
 ## Release Workflow Testing
-- When the release-script test copies the current POMs, seed the existing release
-  tag before testing the next release. Otherwise the next version can equal the
-  copied POM version, leaving the mocked Maven update with nothing to commit.
+- Normalize copied POM versions to a non-release baseline in release-script test
+  fixtures. Hard-coded prior tags become stale after each real release and can
+  make the computed version equal the copied POM version, leaving the mocked
+  Maven update with nothing to commit before the test reaches its target behavior.
 
 ## GHCR Container Metadata
 - Add `org.opencontainers.image.source`, `org.opencontainers.image.description`,
