@@ -135,6 +135,14 @@ To keep using OpenRouter, set `PAIF_OPENAI_URL=https://openrouter.ai/api/v1`, su
 key, and select model IDs supported by OpenRouter for both stages. Use the full versioned API root,
 not the `/chat/completions` endpoint.
 
+At startup the application sends an authenticated `GET /models` to the configured API root and
+checks every global model and pipeline model override, including disabled pipelines. The provider
+must expose an OpenAI-compatible model catalog and be reachable at startup. Startup fails on a
+timeout, an authentication error, an invalid or paginated response, or a missing model; check the reported
+model and its configuration. For OpenRouter, `https://openrouter.ai/api` is not a valid API root:
+use `https://openrouter.ai/api/v1`. A catalog entry does not guarantee image input or structured
+output support; choose models that support the processing stages in which they are used.
+
 Move `paif.ocr-model` and `paif.parsing-model` to `paperless.defaults.models.ocr` and
 `paperless.defaults.models.extraction`, rename `PAIF_PARSING_MODEL` to `PAIF_EXTRACTION_MODEL`,
 and move pipeline `ocr.model` to `models.ocr`. The old model keys are no longer supported.

@@ -6,11 +6,13 @@ import consulting.erhardt.paperless_ai_flow.paperless_ngx.client.dtos.Document;
 import consulting.erhardt.paperless_ai_flow.paperless_ngx.client.dtos.Tag;
 import consulting.erhardt.paperless_ai_flow.paperless_ngx.client.services.DocumentService;
 import consulting.erhardt.paperless_ai_flow.services.*;
+import com.openai.errors.OpenAIServiceException;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.DependsOn;
 import org.springframework.integration.annotation.IntegrationComponentScan;
 import org.springframework.integration.annotation.ServiceActivator;
 import org.springframework.integration.channel.QueueChannel;
@@ -26,6 +28,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Configuration
+@DependsOn("openAiStartupValidator")
 @EnableIntegration
 @IntegrationComponentScan
 @EnableScheduling
@@ -140,6 +143,12 @@ public class DocumentPollingIntegrationConfig {
       } else {
         log.error("Error when doing OCR of document '{}' from pipeline '{}'", document.getId(), pipelineName);
       }
+    } catch (OpenAIServiceException e) {
+      var pipeline = getPipelineDefinition(message);
+      var model = Optional.ofNullable(pipeline.getModels().getOcr())
+        .orElse(pipelineConfig.getDefaults().getModels().getOcr());
+      log.error("OCR failed for document {} in pipeline '{}' using model '{}': provider returned HTTP {}. " +
+          "Check the API base URL, model ID, and provider access.", document.getId(), pipelineName, model, e.statusCode());
     } catch (Exception e) {
       log.error("Error processing OCR for document {} from pipeline '{}': {}", document.getId(), pipelineName, e.getMessage(), e);
     }

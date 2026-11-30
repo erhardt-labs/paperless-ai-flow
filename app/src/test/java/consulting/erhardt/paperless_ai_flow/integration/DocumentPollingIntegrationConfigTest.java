@@ -3,6 +3,7 @@ package consulting.erhardt.paperless_ai_flow.integration;
 import tools.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import consulting.erhardt.paperless_ai_flow.configs.PipelineConfiguration;
+import consulting.erhardt.paperless_ai_flow.configs.OpenAiStartupValidator;
 import consulting.erhardt.paperless_ai_flow.paperless_ngx.client.dtos.Document;
 import consulting.erhardt.paperless_ai_flow.paperless_ngx.client.entities.DocumentResponse;
 import consulting.erhardt.paperless_ai_flow.paperless_ngx.client.entities.PagedResponse;
@@ -26,6 +27,9 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import com.openai.errors.OpenAIServiceException;
 import reactor.core.publisher.Mono;
 
 import java.time.Duration;
@@ -51,6 +55,7 @@ import static org.mockito.Mockito.when;
 )
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 @ExtendWith(WireMockExtension.class)
+@ExtendWith(OutputCaptureExtension.class)
 class DocumentPollingIntegrationConfigTest {
 
   @RegisterExtension
@@ -80,6 +85,9 @@ class DocumentPollingIntegrationConfigTest {
 
   @MockitoBean
   private PdfOcrService pdfOcrService;
+
+  @MockitoBean
+  private OpenAiStartupValidator openAiStartupValidator;
 
   @MockitoBean
   private DocumentMetadataExtractionService documentMetadataExtractionService;
@@ -212,6 +220,26 @@ class DocumentPollingIntegrationConfigTest {
 
     assertThat(result).isNull();
     assertThat(documentLockRegistry.isLocked(300)).isFalse();
+  }
+
+  @Test
+  void processDocumentOcr_reportsProviderStatusAndUnlocks(CapturedOutput output) {
+    var pipeline = pipelineConfiguration.getPipelines().getFirst();
+    var document = Document.builder().id(301).title("Error document").build();
+    var error = org.mockito.Mockito.mock(OpenAIServiceException.class);
+    when(error.statusCode()).thenReturn(404);
+    when(error.getMessage()).thenReturn("private-provider-response");
+    when(pdfOcrService.processDocument(any(Document.class), any())).thenReturn(Mono.error(error));
+    documentLockRegistry.tryLock(301);
+    var message = MessageBuilder.withPayload(document)
+      .setHeader("pipeline", pipeline)
+      .setHeader("pipelineName", pipeline.getName())
+      .build();
+
+    assertThat(pollingIntegrationConfig.processDocumentOcr(message)).isNull();
+    assertThat(documentLockRegistry.isLocked(301)).isFalse();
+    assertThat(output).contains("document 301", "pipeline 'test-pipeline'", "HTTP 404", "model");
+    assertThat(output).doesNotContain("private-provider-response");
   }
 
   @Test

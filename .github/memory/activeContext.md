@@ -2,6 +2,11 @@
 
 ## Current Work Focus
 
+### OpenAI provider startup validation (2026-11-30)
+- Startup validates the authenticated `/models` catalog and all global and pipeline model IDs before polling.
+- Provider failures identify the status and configuration context; failed OCR documents remain eligible for retry.
+- OpenRouter requires `https://openrouter.ai/api/v1`; model catalog presence does not establish image or structured-output support.
+
 ### Native Container Builds and Releases (2026-11-30)
 - Container builds use separate native AMD64 and ARM64 GitHub runners and combine
   their digests into a verified GHCR multi-platform manifest.

@@ -64,6 +64,11 @@ class PaperlessAiFlowApplicationTests {
 
   @DynamicPropertySource
   static void registerOpenAiUrl(DynamicPropertyRegistry registry) {
+    OPENAI.stubFor(get(urlEqualTo("/api/v1/models"))
+      .willReturn(okJson("""
+        {"data":[{"id":"test/ocr"},{"id":"test/extraction"},
+                 {"id":"test/pipeline-ocr"},{"id":"test/pipeline-extraction"}]}
+        """)));
     registry.add("PAIF_OPENAI_URL", () -> OPENAI.getRuntimeInfo().getHttpBaseUrl() + "/api/v1");
   }
 

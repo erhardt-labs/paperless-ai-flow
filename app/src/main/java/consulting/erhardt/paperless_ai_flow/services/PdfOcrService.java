@@ -57,9 +57,7 @@ public class PdfOcrService {
       .collectList()
       .flatMap(images -> processImagesWithOcr(Flux.fromIterable(images), pipelineDefinition))
       .doOnSuccess(result -> log.info("Successfully processed document {} - result length: {}",
-        documentId, result.length()))
-      .doOnError(error -> log.error("Failed to process document {}: {}",
-        documentId, error.getMessage(), error));
+        documentId, result.length()));
   }
 
   private Flux<BufferedImage> convertPdfToImages(byte[] pdfBytes, @NonNull Integer documentId) {
