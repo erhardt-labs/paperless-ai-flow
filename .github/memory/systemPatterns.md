@@ -304,14 +304,12 @@ public Message<Document> processDocumentOcr(Message<Document> message) {
 @Slf4j
 public class PdfOcrService {
   
-  private static final float TARGET_DPI = 300f;
-  private static final float RENDER_SCALE = TARGET_DPI / 72f; // ICEpdf uses 72 DPI baseline
   private static final float RENDER_ROTATION = 0f;
   private static final float JPEG_COMPRESSION_QUALITY = 0.9f;
 
   public Mono<String> processDocument(Document document, PipelineDefinition pipelineDefinition) {
     return documentService.downloadById(document.getId())
-      .flatMapMany(pdfBytes -> convertPdfToImages(pdfBytes, documentId))
+      .flatMapMany(pdfBytes -> convertPdfToImages(pdfBytes, documentId, pipelineDefinition.getName()))
       .collectList()
       .flatMap(images -> processImagesWithOcr(Flux.fromIterable(images), pipelineDefinition));
   }
@@ -320,7 +318,7 @@ public class PdfOcrService {
 
 **ICEpdf Integration Pattern:**
 ```java
-private Flux<BufferedImage> convertPdfToImages(byte[] pdfBytes, @NonNull Integer documentId) {
+Flux<BufferedImage> convertPdfToImages(byte[] pdfBytes, @NonNull Integer documentId, String pipelineName) {
   return Mono.fromCallable(() -> {
     var iceDocument = new org.icepdf.core.pobjects.Document();
     try (var bais = new ByteArrayInputStream(pdfBytes)) {
@@ -329,7 +327,7 @@ private Flux<BufferedImage> convertPdfToImages(byte[] pdfBytes, @NonNull Integer
       var pageCount = iceDocument.getNumberOfPages();
       
       return IntStream.range(0, pageCount)
-        .mapToObj(pageIndex -> renderPageToImage(iceDocument, pageIndex))
+        .mapToObj(pageIndex -> renderPageToImage(iceDocument, pageIndex, documentId, pipelineName))
         .toList();
     } catch (PDFSecurityException e) {
       throw new RuntimeException("Cannot process encrypted or password-protected PDF", e);
@@ -341,22 +339,26 @@ private Flux<BufferedImage> convertPdfToImages(byte[] pdfBytes, @NonNull Integer
   .subscribeOn(Schedulers.boundedElastic());
 }
 
-private BufferedImage renderPageToImage(@NonNull org.icepdf.core.pobjects.Document document, int pageNumber) {
+BufferedImage renderPageToImage(@NonNull org.icepdf.core.pobjects.Document document, int pageNumber,
+                               int documentId, String pipelineName) {
   var page = document.getPageTree().getPage(pageNumber);
   page.init();
 
-  PDimension size = page.getSize(Page.BOUNDARY_CROPBOX, RENDER_ROTATION, RENDER_SCALE);
-  var width = Math.max(1, (int) size.getWidth());
-  var height = Math.max(1, (int) size.getHeight());
+  var defaults = pipelineConfiguration.getDefaults();
+  var plan = OcrRenderPlan.select(defaults.getDpi(), defaults.getMinimumDpi(),
+    pipelineConfiguration.getApi().getOcr().getPatchesMax(), dpi -> {
+      var size = page.getSize(Page.BOUNDARY_CROPBOX, RENDER_ROTATION, (float) dpi / 72f);
+      return new Dimension((int) size.getWidth(), (int) size.getHeight());
+    });
 
-  var image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+  var image = new BufferedImage(plan.getWidth(), plan.getHeight(), BufferedImage.TYPE_INT_RGB);
   var g2 = image.createGraphics();
   try {
     // Improve text/line quality in rasterization
     g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
     g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-    page.paint(g2, GraphicsRenderingHints.PRINT, Page.BOUNDARY_CROPBOX, RENDER_ROTATION, RENDER_SCALE);
+    page.paint(g2, GraphicsRenderingHints.PRINT, Page.BOUNDARY_CROPBOX, RENDER_ROTATION, plan.getDpi() / 72f);
   } finally {
     g2.dispose();
   }
@@ -366,7 +368,7 @@ private BufferedImage renderPageToImage(@NonNull org.icepdf.core.pobjects.Docume
 
 **Key Features:**
 - **ICEpdf integration:** Using org.icepdf.core.pobjects.Document instead of PDFbox
-- **High-quality rendering:** 300 DPI output with antialiasing for optimal OCR results
+- **High-quality rendering:** Preferred 300 DPI with antialiasing; reduce only when the configured patch budget requires it, never below minimum DPI (default 150).
 - **Memory management:** Proper resource disposal with try-finally blocks
 - **Error handling:** Specific handling for encrypted/password-protected PDFs
 - **Reactive processing:** Non-blocking PDF conversion using Schedulers.boundedElastic()

@@ -1,10 +1,10 @@
 package consulting.erhardt.paperless_ai_flow.services;
 
+import consulting.erhardt.paperless_ai_flow.configs.PipelineConfiguration;
 import consulting.erhardt.paperless_ai_flow.configs.PipelineConfiguration.PipelineDefinition;
 import consulting.erhardt.paperless_ai_flow.ai.ocr.OcrClient;
 import consulting.erhardt.paperless_ai_flow.paperless_ngx.client.dtos.Document;
 import consulting.erhardt.paperless_ai_flow.paperless_ngx.client.services.DocumentService;
-import consulting.erhardt.paperless_ai_flow.utils.FileUtils;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,7 +28,7 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.util.Objects;
+import java.util.ArrayList;
 import java.util.stream.IntStream;
 
 /**
@@ -40,56 +40,62 @@ import java.util.stream.IntStream;
 @Slf4j
 public class PdfOcrService {
 
-  private static final float TARGET_DPI = 300f;
-  private static final float RENDER_SCALE = TARGET_DPI / 72f; // ICEpdf uses 72 DPI baseline
   private static final float RENDER_ROTATION = 0f;
   private static final float JPEG_COMPRESSION_QUALITY = 0.9f;
 
   private final DocumentService documentService;
   private final OcrClient ocrClient;
+  private final PipelineConfiguration pipelineConfiguration;
 
   public Mono<String> processDocument(Document document, PipelineDefinition pipelineDefinition) {
     var documentId = document.getId();
     log.info("Processing document {} with OCR", documentId);
 
     return documentService.downloadById(document.getId())
-      .flatMapMany(pdfBytes -> convertPdfToImages(pdfBytes, documentId))
+      .flatMapMany(pdfBytes -> convertPdfToImages(pdfBytes, documentId, pipelineDefinition.getName()))
       .collectList()
-      .flatMap(images -> processImagesWithOcr(Flux.fromIterable(images), pipelineDefinition))
+      .flatMap(images -> processImagesWithOcr(Flux.fromIterable(images), pipelineDefinition)
+        .doFinally(signal -> images.forEach(BufferedImage::flush)))
       .doOnSuccess(result -> log.info("Successfully processed document {} - result length: {}",
         documentId, result.length()));
   }
 
-  private Flux<BufferedImage> convertPdfToImages(byte[] pdfBytes, @NonNull Integer documentId) {
+  Flux<BufferedImage> convertPdfToImages(byte[] pdfBytes, @NonNull Integer documentId, String pipelineName) {
     return Mono.fromCallable(() -> {
         log.info("Converting PDF of {} bytes to images for document {}", pdfBytes.length, documentId);
 
         var iceDocument = new org.icepdf.core.pobjects.Document();
+        var images = new ArrayList<BufferedImage>();
         try (var bais = new ByteArrayInputStream(pdfBytes)) {
           iceDocument.setInputStream(bais, null);
 
           var pageCount = iceDocument.getNumberOfPages();
           log.debug("Converting {} pages of document {} to images", pageCount, documentId);
 
-          return IntStream.range(0, pageCount)
-            .mapToObj(pageIndex -> {
+          IntStream.range(0, pageCount)
+            .forEach(pageIndex -> {
               try {
-                var image = renderPageToImage(iceDocument, pageIndex);
+                var image = renderPageToImage(iceDocument, pageIndex, documentId, pipelineName);
                 log.debug("Converted page {} of document {} to image ({}x{})",
                   pageIndex + 1, documentId, image.getWidth(), image.getHeight());
-                return image;
+                images.add(image);
               } catch (Exception e) {
                 log.error("Failed to render page {} of document {}: {}", pageIndex + 1, documentId, e.getMessage(), e);
-                throw new RuntimeException("Failed to render PDF page", e);
+                throw new IllegalStateException(
+                  "Failed to render page %d of document %d in pipeline '%s': %s"
+                    .formatted(pageIndex + 1, documentId, pipelineName, e.getMessage()), e);
               }
-            })
-            .toList();
+            });
+          return images;
         } catch (PDFSecurityException e) {
           log.error("Encrypted or password-protected PDF for document {}: {}", documentId, e.getMessage(), e);
           throw new RuntimeException("Cannot process encrypted or password-protected PDF", e);
         } catch (IOException e) {
           log.error("Failed to load PDF for document {}: {}", documentId, e.getMessage(), e);
           throw new RuntimeException("Failed to load PDF document", e);
+        } catch (RuntimeException | Error e) {
+          images.forEach(BufferedImage::flush);
+          throw e;
         } finally {
           try {
             iceDocument.dispose();
@@ -103,29 +109,47 @@ public class PdfOcrService {
       .subscribeOn(Schedulers.boundedElastic());
   }
 
-  private BufferedImage renderPageToImage(@NonNull org.icepdf.core.pobjects.Document document, int pageNumber) {
+  BufferedImage renderPageToImage(@NonNull org.icepdf.core.pobjects.Document document, int pageNumber,
+                                 int documentId, String pipelineName) {
     try {
       var page = document.getPageTree().getPage(pageNumber);
       page.init();
 
-      PDimension size = page.getSize(Page.BOUNDARY_CROPBOX, RENDER_ROTATION, RENDER_SCALE);
-      var width = Math.max(1, (int) size.getWidth());
-      var height = Math.max(1, (int) size.getHeight());
+      var defaults = pipelineConfiguration.getDefaults();
+      var patchesMax = pipelineConfiguration.getApi().getOcr().getPatchesMax();
+      var plan = OcrRenderPlan.select(defaults.getDpi(), defaults.getMinimumDpi(), patchesMax, dpi -> {
+        PDimension size = page.getSize(Page.BOUNDARY_CROPBOX, RENDER_ROTATION, (float) dpi / 72f);
+        return new Dimension((int) size.getWidth(), (int) size.getHeight());
+      });
+      if (plan.getDpi() < defaults.getDpi()) {
+        log.info("Reduced OCR resolution for document {} in pipeline '{}', page {}: {} -> {} DPI, {}x{}, {} patches (maximum {})",
+          documentId, pipelineName, pageNumber + 1, defaults.getDpi(), plan.getDpi(),
+          plan.getWidth(), plan.getHeight(), plan.patches(), patchesMax);
+      }
 
-      var image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+      var image = new BufferedImage(plan.getWidth(), plan.getHeight(), BufferedImage.TYPE_INT_RGB);
       var g2 = image.createGraphics();
       try {
         // Improve text/line quality in rasterization
         g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-        page.paint(g2, GraphicsRenderingHints.PRINT, Page.BOUNDARY_CROPBOX, RENDER_ROTATION, RENDER_SCALE);
+        page.paint(g2, GraphicsRenderingHints.PRINT, Page.BOUNDARY_CROPBOX, RENDER_ROTATION, plan.getDpi() / 72f);
+      } catch (RuntimeException | Error e) {
+        image.flush();
+        throw e;
       } finally {
         g2.dispose();
       }
+      if (OcrRenderPlan.patches(image.getWidth(), image.getHeight()) > patchesMax) {
+        image.flush();
+        throw new IllegalStateException("Rendered image exceeds paperless.api.ocr.patches_max=" + patchesMax);
+      }
       return image;
     } catch (Exception e) {
-      throw new IllegalStateException("Failed to render PDF page " + pageNumber, e);
+      throw new IllegalStateException(
+        "Cannot render OCR document %d in pipeline '%s', page %d: %s"
+          .formatted(documentId, pipelineName, pageNumber + 1, e.getMessage()), e);
     }
   }
 

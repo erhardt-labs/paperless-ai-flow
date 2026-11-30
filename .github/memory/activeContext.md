@@ -2,6 +2,13 @@
 
 ## Current Work Focus
 
+### Configurable OCR rendering budget (2026-11-30)
+- Before rendering each page, compute `ceil(width / 32) * ceil(height / 32)` using ICEpdf's actual size calculation.
+- `paperless.defaults.dpi` defaults to 300, `paperless.defaults.minimum_dpi` to 150, and `paperless.api.ocr.patches_max` to 30000.
+- Keep preferred DPI when possible; otherwise choose the highest fitting fractional DPI without crossing the minimum. Fail with document/pipeline/page context if minimum DPI cannot fit.
+- JPEG quality remains 0.9. No adaptive API retries or model fallback; provider errors and later poll eligibility retain existing behavior.
+- Focused configuration, rendering, OCR adapter and pipeline tests passed. Implementation is uncommitted.
+
 ### AI provider error logging (2026-11-30)
 - OpenAI-compatible completion errors are logged without filtering, including error objects in HTTP 200 responses. Provider errors can contain sensitive data; restrict log access.
 - OCR and metadata processing retain their existing error handling and retry behavior.

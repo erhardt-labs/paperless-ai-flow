@@ -4,6 +4,7 @@ import lombok.Builder;
 import lombok.NonNull;
 import lombok.Value;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.util.Assert;
 
 import java.time.Duration;
 import java.util.List;
@@ -16,11 +17,19 @@ public class PipelineConfiguration {
   @NonNull
   ApiConfiguration api;
 
-  DefaultsConfiguration defaults;
+  @Builder.Default
+  DefaultsConfiguration defaults = DefaultsConfiguration.builder().build();
 
   @NonNull
   @Builder.Default
   List<PipelineDefinition> pipelines = List.of();
+
+  public PipelineConfiguration(@NonNull ApiConfiguration api, DefaultsConfiguration defaults,
+                               List<PipelineDefinition> pipelines) {
+    this.api = api;
+    this.defaults = defaults != null ? defaults : DefaultsConfiguration.builder().build();
+    this.pipelines = pipelines != null ? pipelines : List.of();
+  }
 
   @Value
   @Builder
@@ -30,12 +39,44 @@ public class PipelineConfiguration {
 
     @NonNull
     String token;
+
+    @Builder.Default
+    OcrApiConfiguration ocr = OcrApiConfiguration.builder().build();
+
+    public ApiConfiguration(@NonNull String baseUrl, @NonNull String token, OcrApiConfiguration ocr) {
+      this.baseUrl = baseUrl;
+      this.token = token;
+      this.ocr = ocr != null ? ocr : OcrApiConfiguration.builder().build();
+    }
   }
 
   @Value
-  @Builder
+  public static class OcrApiConfiguration {
+    int patchesMax;
+
+    @Builder
+    public OcrApiConfiguration(Integer patchesMax) {
+      this.patchesMax = patchesMax != null ? patchesMax : 30000;
+      Assert.isTrue(this.patchesMax > 0, "paperless.api.ocr.patches_max must be positive");
+    }
+  }
+
+  @Value
   public static class DefaultsConfiguration {
     ModelsConfiguration models;
+    int dpi;
+    int minimumDpi;
+
+    @Builder
+    public DefaultsConfiguration(ModelsConfiguration models, Integer dpi, Integer minimumDpi) {
+      this.models = models;
+      this.dpi = dpi != null ? dpi : 300;
+      this.minimumDpi = minimumDpi != null ? minimumDpi : 150;
+      Assert.isTrue(this.dpi > 0, "paperless.defaults.dpi must be positive");
+      Assert.isTrue(this.minimumDpi > 0, "paperless.defaults.minimum_dpi must be positive");
+      Assert.isTrue(this.minimumDpi <= this.dpi,
+        "paperless.defaults.minimum_dpi must not exceed paperless.defaults.dpi");
+    }
   }
 
   @Value

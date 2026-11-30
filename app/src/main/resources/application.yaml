@@ -13,7 +13,11 @@ paperless:
   api:
     base-url: ${PAIF_PAPERLESS_BASE_URL}
     token: ${PAIF_PAPERLESS_TOKEN}
+    ocr:
+      patches_max: ${PAIF_OCR_PATCHES_MAX:30000}
   defaults:
+    dpi: ${PAIF_OCR_DPI:300}
+    minimum_dpi: ${PAIF_OCR_MINIMUM_DPI:150}
     models:
       ocr: ${PAIF_OCR_MODEL:gpt-6.1-terra}
       extraction: ${PAIF_EXTRACTION_MODEL:gpt-6-luna}

@@ -1,6 +1,8 @@
 package consulting.erhardt.paperless_ai_flow.configs;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.boot.context.properties.bind.Bindable;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.env.YamlPropertySourceLoader;
@@ -16,6 +18,78 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * Test for PipelineConfiguration to ensure default prompt handling
  */
 class PipelineConfigurationTest {
+
+  @Test
+  void suppliesRenderingDefaultsWithoutPackagedProperties() {
+    var config = bindRendering(new MockEnvironment());
+    assertThat(config.getDefaults().getDpi()).isEqualTo(300);
+    assertThat(config.getDefaults().getMinimumDpi()).isEqualTo(150);
+    assertThat(config.getApi().getOcr().getPatchesMax()).isEqualTo(30000);
+
+    var built = PipelineConfiguration.builder().api(config.getApi()).build();
+    assertThat(built.getDefaults().getDpi()).isEqualTo(300);
+    assertThat(built.getDefaults().getMinimumDpi()).isEqualTo(150);
+  }
+
+  @Test
+  void bindsUnderscorePropertiesAndPreservesPartialDefaults() {
+    var env = new MockEnvironment()
+      .withProperty("paperless.defaults.minimum_dpi", "200")
+      .withProperty("paperless.api.ocr.patches_max", "18000");
+    var config = bindRendering(env);
+    assertThat(config.getDefaults().getDpi()).isEqualTo(300);
+    assertThat(config.getDefaults().getMinimumDpi()).isEqualTo(200);
+    assertThat(config.getApi().getOcr().getPatchesMax()).isEqualTo(18000);
+
+    env.setProperty("paperless.defaults.dpi", "450");
+    assertThat(bindRendering(env).getDefaults().getDpi()).isEqualTo(450);
+  }
+
+  @Test
+  void modelOnlyDefaultsRetainRenderingDefaults() {
+    var config = bindRendering(new MockEnvironment()
+      .withProperty("paperless.defaults.models.ocr", "vision"));
+    assertThat(config.getDefaults().getModels().getOcr()).isEqualTo("vision");
+    assertThat(config.getDefaults().getDpi()).isEqualTo(300);
+    assertThat(config.getDefaults().getMinimumDpi()).isEqualTo(150);
+  }
+
+  @Test
+  void packagedRenderingDefaultsSupportEnvironmentOverrides() throws IOException {
+    var env = packagedEnvironment();
+    var defaults = bindRendering(env);
+    assertThat(defaults.getDefaults().getDpi()).isEqualTo(300);
+    assertThat(defaults.getDefaults().getMinimumDpi()).isEqualTo(150);
+    assertThat(defaults.getApi().getOcr().getPatchesMax()).isEqualTo(30000);
+    env.setProperty("PAIF_OCR_DPI", "400");
+    env.setProperty("PAIF_OCR_MINIMUM_DPI", "200");
+    env.setProperty("PAIF_OCR_PATCHES_MAX", "20000");
+    var overridden = bindRendering(env);
+    assertThat(overridden.getDefaults().getDpi()).isEqualTo(400);
+    assertThat(overridden.getDefaults().getMinimumDpi()).isEqualTo(200);
+    assertThat(overridden.getApi().getOcr().getPatchesMax()).isEqualTo(20000);
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "paperless.defaults.dpi, 0, paperless.defaults.dpi must be positive",
+    "paperless.defaults.dpi, -1, paperless.defaults.dpi must be positive",
+    "paperless.defaults.minimum_dpi, 0, paperless.defaults.minimum_dpi must be positive",
+    "paperless.defaults.minimum_dpi, -1, paperless.defaults.minimum_dpi must be positive",
+    "paperless.defaults.minimum_dpi, 301, paperless.defaults.minimum_dpi must not exceed",
+    "paperless.api.ocr.patches_max, 0, paperless.api.ocr.patches_max must be positive",
+    "paperless.api.ocr.patches_max, -1, paperless.api.ocr.patches_max must be positive"
+  })
+  void rejectsInvalidRenderingConfiguration(String property, String value, String message) {
+    assertThatThrownBy(() -> bindRendering(new MockEnvironment().withProperty(property, value)))
+      .hasStackTraceContaining(message);
+  }
+
+  private PipelineConfiguration bindRendering(MockEnvironment env) {
+    env.setProperty("paperless.api.base-url", "http://localhost");
+    env.setProperty("paperless.api.token", "test-token");
+    return Binder.get(env).bind("paperless", Bindable.of(PipelineConfiguration.class)).get();
+  }
 
   @Test
   void packagedConfigurationResolvesIndependentProviderDefaultsAndOverrides() throws IOException {

@@ -103,7 +103,11 @@ paperless:
   api:
     base-url: ${PAIF_PAPERLESS_BASE_URL}
     token: ${PAIF_PAPERLESS_TOKEN}
+    ocr:
+      patches_max: ${PAIF_OCR_PATCHES_MAX:30000}
   defaults:
+    dpi: ${PAIF_OCR_DPI:300}
+    minimum_dpi: ${PAIF_OCR_MINIMUM_DPI:150}
     models:
       ocr: ${PAIF_OCR_MODEL:gpt-6.1-terra}
       extraction: ${PAIF_EXTRACTION_MODEL:gpt-6-luna}
@@ -220,6 +224,27 @@ paperless:
 
 Each omitted pipeline model independently inherits its corresponding global default.
 
+### OCR Resolution and Patch Budget
+
+Each PDF page is rendered at `paperless.defaults.dpi` (default: `300`) unless
+its pixel dimensions would exceed `paperless.api.ocr.patches_max` (default: `30000`).
+Before rendering or sending the page, the application calculates
+`ceil(width / 32) * ceil(height / 32)` and selects the highest fitting resolution,
+never below `paperless.defaults.minimum_dpi` (default: `150`). Fractional effective
+DPI preserves as much detail as the budget allows. These settings apply globally.
+
+If even the minimum DPI exceeds the budget, processing fails with document/page
+context and the required patch count; no partial OCR result is saved. The document
+remains eligible for a later poll. All three settings must be positive integers,
+and minimum DPI must not exceed preferred DPI; invalid settings fail startup.
+
+[Patches](https://developers.openai.com/api/docs/guides/images-vision) are 32-by-32
+pixel image regions, not compressed bytes. JPEG quality stays at `0.9`: stronger
+JPEG compression would not reduce patches and could damage small text. Lower DPI
+can also affect small-text recognition; the minimum DPI is an explicit quality floor.
+The maximum is a local budget, not an increase to the provider's actual limit.
+Model-specific preprocessing and other provider limits can still reject an image.
+
 ### Environment Variables
 
 | Variable | Description | Required |
@@ -230,6 +255,9 @@ Each omitted pipeline model independently inherits its corresponding global defa
 | `PAIF_OPENAI_URL` | API root for both AI stages (default: `https://api.openai.com/v1`) | No |
 | `PAIF_OCR_MODEL` | Default image-to-text model (`gpt-6.1-terra`) | No |
 | `PAIF_EXTRACTION_MODEL` | Default model for all five metadata extractors (`gpt-6-luna`) | No |
+| `PAIF_OCR_DPI` | Preferred OCR rendering DPI (`300`) | No |
+| `PAIF_OCR_MINIMUM_DPI` | Minimum permitted OCR rendering DPI (`150`) | No |
+| `PAIF_OCR_PATCHES_MAX` | Maximum calculated patches per OCR page (`30000`) | No |
 
 ### Advanced Configuration
 

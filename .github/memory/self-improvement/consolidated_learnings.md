@@ -551,6 +551,10 @@ class ExternalApiIntegrationTest {
 
 ## PDF Processing (ICEpdf)
 - PDF-to-image uses ICEpdf (`org.icepdf.os:icepdf-core`) instead of PDFBox for better OCR quality.
-- ICEpdf baseline is 72 DPI: `RENDER_SCALE = TARGET_DPI / 72f` (target 300 DPI, antialiasing enabled).
+- ICEpdf baseline is 72 DPI: rendering scale is selected DPI / 72f. Preferred DPI and its quality floor are configured globally; use the actual `Page.getSize` calculation for budget selection so float rounding matches rendering.
+- Image patches depend on pixel dimensions (`ceil(width / 32) * ceil(height / 32)`), not JPEG byte size. Enforce the configured budget before raster allocation and fail if minimum DPI cannot fit.
 - Always `dispose()` ICEpdf `Document` in `finally`; handle `PDFSecurityException` for encrypted PDFs.
 - Run blocking rendering on `Schedulers.boundedElastic()`.
+
+## Constructor-Bound Configuration Defaults
+- Lombok builder defaults do not supply missing constructor-bound Spring properties. Resolve absent boxed constructor arguments and nested objects explicitly; test omitted and partially populated sections with `Binder`, as well as environment-placeholder overrides.
