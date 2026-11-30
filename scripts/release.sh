@@ -63,7 +63,7 @@ if len(checks) != 4 or any(value != version for value in checks):
 PY
 
 git add -- pom.xml app/pom.xml paperless-ngx-client/pom.xml
-git commit -m "build: release v$version" -m "Co-authored-by: Copilot App <223556219+Copilot@users.noreply.github.com>"
+git commit -m "build: release v$version"
 git tag "$version"
 if ! git push --atomic "$remote" HEAD:refs/heads/main "refs/tags/$version:refs/tags/$version"; then
   echo "Release commit and tag remain local; inspect them and the remote before retrying." >&2
