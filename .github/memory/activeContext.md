@@ -2,6 +2,15 @@
 
 ## Current Work Focus
 
+### Native Container Builds and Releases (2026-11-30)
+- Container builds use separate native AMD64 and ARM64 GitHub runners and combine
+  their digests into a verified GHCR multi-platform manifest.
+- Main publishes `main` and `latest-dev`; numeric release tags publish their
+  version and `latest`. Pull requests build without publishing.
+- `scripts/release.sh` requires a clean, synchronized main and atomically pushes
+  its versioned commit and tag. The GitHub Release workflow exposes a manual
+  button and explicitly starts both build paths.
+
 OCR and metadata extraction use independent global models under `paperless.defaults.models`.
 Each pipeline can override either stage under `models`; missing values inherit independently.
 Both stages default to the OpenAI API root; OpenRouter

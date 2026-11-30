@@ -57,7 +57,7 @@ docker run -d \
   -e PAIF_PAPERLESS_TOKEN=your-api-token \
   -e PAIF_OPENAI_API_KEY=your-provider-key \
   -v $(pwd)/config.yml:/app/config/application.yaml \
-  erhardt-labs/paperless-ai-flow:latest
+  ghcr.io/erhardt-labs/paperless-ai-flow:latest
 ```
 
 ### Build from Source
@@ -68,6 +68,24 @@ cd paperless-ai-flow
 ./mvnw clean package
 java -jar app/target/paperless-ai-flow-*.jar
 ```
+
+### Container Builds and Releases
+
+Images are built natively for AMD64 and ARM64. A push to `main` publishes
+`main` and `latest-dev`; pull requests build both architectures without publishing.
+Releases publish the version tag and `latest`, and create a GitHub Release.
+
+To release, select **Actions → Release → Run workflow** on `main`. No version
+input is required. Alternatively, run `./scripts/release.sh` locally on a clean
+`main` synchronized with its upstream. The script requires Java 25, Python 3,
+Git push access and atomic-push support. It chooses the next `YYYY.MM.N` tag
+from local and remote tags using the local system month, updates all Maven
+module versions, then commits and pushes `main` and the tag together. The
+GitHub-hosted release uses the runner's UTC clock.
+
+The GitHub workflow token must be allowed to push to `main` and create tags;
+branch protection may require an appropriate bypass. If a local atomic push
+fails, the release commit and tag remain local for inspection.
 
 ### Configuration
 

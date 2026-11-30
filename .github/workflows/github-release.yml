@@ -1,0 +1,36 @@
+name: Publish GitHub release
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          status="$(curl -sS -o /dev/null -w '%{http_code}' \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H 'Accept: application/vnd.github+json' \
+            "$GITHUB_API_URL/repos/$GH_REPO/releases/tags/$VERSION")"
+          case "$status" in
+            200)
+              if [[ "$(gh release view "$VERSION" --json isDraft --jq .isDraft)" == true ]]; then
+                echo "Release $VERSION exists as a draft; publish it manually." >&2
+                exit 1
+              fi
+              echo "GitHub release $VERSION already exists"
+              ;;
+            404) gh release create "$VERSION" --verify-tag --title "$VERSION" --generate-notes ;;
+            *) echo "GitHub release lookup failed with HTTP $status" >&2; exit 1 ;;
+          esac

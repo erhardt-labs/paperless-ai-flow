@@ -502,6 +502,12 @@ class ExternalApiIntegrationTest {
 
 ## Build & Testing
 
+### GitHub Actions Release Pushes
+- Pushes made with `GITHUB_TOKEN` do not start other workflows. The manual release
+  workflow explicitly calls the shared continuous and release builds after pushing.
+- Reusable workflows in the same run share an artifact namespace; include the
+  build mode and architecture in digest artifact names.
+
 ### Maven Multi-Module Build Rule (Critical)
 - **Never use `-pl`** (e.g. `mvn test -pl app`): `app` depends on `paperless-ngx-client`, and isolated module builds break reactor order, dependency resolution and Lombok/MapStruct annotation processing.
 - Always run from the project root: `./mvnw test`, `./mvnw test verify`, `./mvnw clean install`.

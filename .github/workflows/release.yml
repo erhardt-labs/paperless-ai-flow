@@ -1,0 +1,75 @@
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      commit: ${{ steps.release.outputs.commit }}
+    steps:
+      - name: Require main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "Releases must be started from main." >&2
+          exit 1
+      - name: Checkout main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Set up JDK 25
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          java-version: '25'
+          distribution: temurin
+          cache: maven
+      - name: Create release commit and tag
+        id: release
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git branch --set-upstream-to=origin/main main
+          ./scripts/release.sh
+          echo "version=$(git describe --exact-match --tags HEAD)" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  continuous-build:
+    needs: prepare
+    uses: ./.github/workflows/container-build.yml
+    with:
+      ref: ${{ needs.prepare.outputs.commit }}
+      mode: main
+    permissions:
+      contents: read
+      actions: read
+      checks: write
+      packages: write
+
+  release-build:
+    needs: prepare
+    uses: ./.github/workflows/container-build.yml
+    with:
+      ref: ${{ needs.prepare.outputs.commit }}
+      mode: release
+      version: ${{ needs.prepare.outputs.version }}
+    permissions:
+      contents: read
+      actions: read
+      checks: write
+      packages: write
+
+  github-release:
+    needs: [prepare, release-build]
+    uses: ./.github/workflows/github-release.yml
+    with:
+      version: ${{ needs.prepare.outputs.version }}
+    permissions:
+      contents: write
