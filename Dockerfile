@@ -1,5 +1,5 @@
 # Stage 1: Build stage with full JDK and Maven
-FROM docker.io/library/maven:3.10-eclipse-temurin-25@sha256:6b176d4039894e4b53cad8b0c5db1bdcfd542dd3dfbc240670f24352f1878fb6 AS build
+FROM docker.io/library/maven:3.10-eclipse-temurin-25@sha256:8b85b29c83778b5fbce102cb853c88b76e8059a0bca7db332d872b1b4f723fa7 AS build
 
 # Set working directory
 WORKDIR /app
