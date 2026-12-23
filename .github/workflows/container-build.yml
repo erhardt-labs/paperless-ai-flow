@@ -56,7 +56,7 @@ jobs:
       - name: Test release script
         run: python3 -m unittest discover -s tests -p test_release.py -v
       - name: Generate test report
-        uses: dorny/test-reporter@c9a691337b7c0053f69eec18fb1e79155dc2bd6c # v3
+        uses: dorny/test-reporter@14de1c42f731ff496d1e7aab59552145f4d84f13 # v3
         if: success() || failure()
         with:
           name: Maven Tests
