@@ -14,7 +14,7 @@
   <properties>
     <icepdf.version>8.0.0</icepdf.version>
     <twelvemonkeys-imageio.version>3.15.3</twelvemonkeys-imageio.version>
-    <awaitility.version>4.4.0</awaitility.version>
+    <awaitility.version>4.4.1</awaitility.version>
   </properties>
 
   <dependencies>
